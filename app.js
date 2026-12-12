@@ -12,6 +12,8 @@
   const FRAGS_API = `${API_BASE}/fragments`;
   const SPARKS_API = `${API_BASE}/sparks`;
   const AUTH_API = `${API_BASE}/auth/verify`;
+  const LOGIN_API = `${API_BASE}/auth/login`;
+  const LOGOUT_API = `${API_BASE}/auth/logout`;
 
   let currentCategory = "全部";
   let currentEssayId = null;
@@ -56,6 +58,41 @@
     } catch (_) {
       return false;
     }
+  }
+
+  async function loginWithPassword(password) {
+    try {
+      const res = await fetch(LOGIN_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+        cache: "no-store"
+      });
+      const body = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, ...body };
+    } catch (_) {
+      return { ok: false, status: 0, error: "network_error" };
+    }
+  }
+
+  async function logoutOwner() {
+    const token = getSavedToken();
+    isOwner = false;
+    setSavedToken("");
+    updateOwnerUI();
+    if (!token) return;
+    try {
+      await fetch(LOGOUT_API, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (_) {}
+  }
+
+  function formatWait(sec) {
+    const s = Math.max(1, Math.ceil(Number(sec) || 60));
+    if (s < 60) return `${s} 秒`;
+    return `${Math.ceil(s / 60)} 分钟`;
   }
 
   async function fetchCloudFragments() {
@@ -432,9 +469,7 @@
       meta: "Auth",
       run: () => {
         if (isOwner) {
-          isOwner = false;
-          setSavedToken("");
-          updateOwnerUI();
+          logoutOwner();
         } else {
           openOwnerModal();
         }
@@ -595,21 +630,26 @@
       const input = document.getElementById("owner-token-input");
       const err = document.getElementById("owner-auth-err");
       const btn = document.getElementById("owner-auth-submit");
-      const tok = input.value.trim();
-      if (!tok) return;
+      const pw = input.value;
+      if (!pw) return;
       btn.disabled = true;
-      btn.textContent = "验证中…";
+      btn.textContent = "登录中…";
       err.textContent = "";
-      const ok = await verifyOwnerToken(tok);
+      const res = await loginWithPassword(pw);
       btn.disabled = false;
-      btn.textContent = "验证并解锁";
-      if (ok) {
-        setSavedToken(tok);
+      btn.textContent = "登录并解锁";
+      if (res.ok && res.token) {
+        setSavedToken(res.token);
         isOwner = true;
         updateOwnerUI();
         closeOwnerModal();
+      } else if (res.status === 429 || res.locked) {
+        err.textContent = `尝试次数过多，已锁定（约 ${formatWait(res.retryAfterSec)} 后再试）`;
+      } else if (res.status === 401) {
+        const left = typeof res.remainingAttempts === "number" ? `，还可重试 ${res.remainingAttempts} 次` : "";
+        err.textContent = `密码不正确${left}`;
       } else {
-        err.textContent = "密钥不正确（HTTP 401）";
+        err.textContent = "网络异常，请稍后再试";
       }
     });
 
