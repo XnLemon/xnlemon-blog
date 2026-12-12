@@ -1,0 +1,71 @@
+/* ==========================================================================
+   XnLemon Personal Blog — Deep Frosted Glass Gray & Flat Editorial System
+   ========================================================================== */
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../assets/fonts/nunito-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  --font-sans: "Nunito", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Nunito", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, monospace;
+  --font-essay-title: var(--font-serif);
+
+  --radius-pill: 999px;
+
+  /* Deeper Frosted Glass Gray Palette */
+  --bg: #bec3cb;
+  --hairline: rgba(20, 23, 29, 0.12);
+  --hairline-strong: rgba(20, 23, 29, 0.26);
+  --hover-tint: rgba(255, 255, 255, 0.24);
+
+  /* Floating Pill Nav (sole frosted pill surface) */
+  --pill-bg: rgba(235, 238, 242, 0.56);
+  --pill-bg-hover: rgba(242, 244, 248, 0.72);
+  --pill-border: rgba(255, 255, 255, 0.55);
+  --pill-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.75) inset,
+    0 0 0 1px rgba(20, 23, 29, 0.08),
+    0 12px 32px -14px rgba(16, 20, 28, 0.24);
+
+  /* High-Contrast Crisp Ink on Deeper Frosted Gray */
+  --ink: #15171c;
+  --ink-2: #3b404a;
+  --ink-3: #5b616e;
+
+  /* Quiet Warm Ember Spark */
+  --accent: #b85c38;
+  --accent-soft: rgba(184, 92, 56, 0.14);
+  --heart: #c65448;
+
+  /* Trailing Warm Lamp Glow (pops softly on deeper gray frost) */
+  --cursor-glow-core: rgba(236, 154, 108, 0.26);
+  --cursor-glow-halo: rgba(255, 255, 255, 0.28);
+
+  --code-bg: rgba(24, 27, 34, 0.88);
+  --code-ink: #eef0f4;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --measure: 760px;
+}

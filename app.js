@@ -1,0 +1,755 @@
+/* ==========================================================================
+   XnLemon Blog — Flat Editorial Interactive Controller
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  const DATA = window.BLOG_DATA;
+  const TOKEN_KEY = "xnlemon_owner_token_v1";
+  const API_BASE = "https://xnlemon.top/api";
+  const STATUS_API = `${API_BASE}/status`;
+  const FRAGS_API = `${API_BASE}/fragments`;
+  const SPARKS_API = `${API_BASE}/sparks`;
+  const AUTH_API = `${API_BASE}/auth/verify`;
+
+  let currentCategory = "全部";
+  let currentEssayId = null;
+  let lampEnabled = true;
+  let isOwner = false;
+  let selectedFragTag = "此刻";
+  let cloudFragments = [...(DATA.fragments || [])];
+  let sparkCount = 28;
+
+  function getSavedToken() {
+    try {
+      return (localStorage.getItem(TOKEN_KEY) || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setSavedToken(tok) {
+    try {
+      if (tok) localStorage.setItem(TOKEN_KEY, tok);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  function updateOwnerUI() {
+    const btn = document.getElementById("open-composer-btn");
+    const box = document.getElementById("composer-box");
+    if (btn) btn.hidden = !isOwner;
+    if (!isOwner && box) box.hidden = true;
+    renderFragments();
+  }
+
+  async function verifyOwnerToken(token) {
+    if (!token) return false;
+    try {
+      const res = await fetch(AUTH_API, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function fetchCloudFragments() {
+    try {
+      const res = await fetch(FRAGS_API, { cache: "no-store" });
+      if (!res.ok) return;
+      const body = await res.json();
+      if (Array.isArray(body.fragments)) {
+        cloudFragments = body.fragments;
+        renderFragments();
+      }
+    } catch (_) {}
+  }
+
+  async function publishCloudFragment(text, tag) {
+    const token = getSavedToken();
+    if (!token) return false;
+    const res = await fetch(FRAGS_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ text, tag })
+    });
+    if (res.status === 401) {
+      isOwner = false;
+      setSavedToken("");
+      updateOwnerUI();
+      return false;
+    }
+    if (res.ok) {
+      await fetchCloudFragments();
+      return true;
+    }
+    return false;
+  }
+
+  async function deleteCloudFragment(id) {
+    const token = getSavedToken();
+    if (!token) return;
+    const res = await fetch(`${FRAGS_API}/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.status === 401) {
+      isOwner = false;
+      setSavedToken("");
+      updateOwnerUI();
+      return;
+    }
+    if (res.ok) {
+      await fetchCloudFragments();
+    }
+  }
+
+  async function fetchSparks() {
+    try {
+      const res = await fetch(SPARKS_API, { cache: "no-store" });
+      if (!res.ok) return;
+      const body = await res.json();
+      if (typeof body.count === "number") {
+        sparkCount = body.count;
+        updateSparkUI();
+      }
+    } catch (_) {}
+  }
+
+  async function addSpark() {
+    sparkCount += 1;
+    updateSparkUI();
+    try {
+      const res = await fetch(SPARKS_API, { method: "POST" });
+      if (res.ok) {
+        const body = await res.json();
+        if (typeof body.count === "number") {
+          sparkCount = body.count;
+          updateSparkUI();
+        }
+      }
+    } catch (_) {}
+  }
+
+  function updateSparkUI() {
+    document.querySelectorAll("[data-spark-count]").forEach((el) => {
+      el.textContent = String(sparkCount);
+    });
+  }
+
+  function playSignature() {
+    const svg = document.getElementById("mini-sig");
+    if (!svg) return;
+    svg.classList.remove("sig-playing");
+    void svg.getBoundingClientRect();
+    svg.classList.add("sig-playing");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ------------------------------------------------------------------------
+     Renderers (Flat Lists — Zero Cards)
+     ------------------------------------------------------------------------ */
+  function renderFragments() {
+    const listEl = document.getElementById("fragments-list");
+    const list = cloudFragments.slice(0, 8);
+    listEl.innerHTML = list
+      .map(
+        (f) => `
+        <article class="fragment-row" ${f.essayId ? `data-open-essay="${escapeHtml(f.essayId)}" style="cursor:pointer"` : ""}>
+          <div class="fragment-meta">
+            <span>${escapeHtml(f.date)}</span>
+            <span class="fragment-tag"><span class="fragment-dot"></span>${escapeHtml(f.tag)}</span>
+          </div>
+          <div class="fragment-body-wrap">
+            <p class="fragment-text">${escapeHtml(f.text)}</p>
+            ${isOwner ? `<button class="fragment-del" type="button" data-del-frag="${escapeHtml(f.id)}" title="删除这条碎片">×</button>` : ""}
+          </div>
+        </article>
+      `
+      )
+      .join("");
+  }
+
+  function renderEssayFilters() {
+    const preferred = ["Agent", "Tech", "随笔", "Daily", "面经"];
+    const tagSet = new Set();
+    DATA.essays.forEach((e) => (e.tags || [e.category]).forEach((t) => tagSet.add(t)));
+    const ordered = preferred.filter((t) => tagSet.has(t));
+    tagSet.forEach((t) => {
+      if (!ordered.includes(t)) ordered.push(t);
+    });
+    const cats = ["全部", ...ordered];
+
+    const row = document.getElementById("essay-filters");
+    row.innerHTML = cats
+      .map(
+        (c) => `
+        <button class="filter-tab ${c === currentCategory ? "is-active" : ""}" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>
+      `
+      )
+      .join("");
+  }
+
+  function thumbUrl(src) {
+    if (!src) return "";
+    if (src.includes("images.unsplash.com")) {
+      return src.replace(/([?&])w=\d+/, "$1w=480");
+    }
+    return src;
+  }
+
+  function renderEssays() {
+    const listEl = document.getElementById("essay-list");
+    const filtered =
+      currentCategory === "全部"
+        ? DATA.essays
+        : DATA.essays.filter((e) => (e.tags || [e.category]).includes(currentCategory));
+
+    listEl.innerHTML = filtered
+      .map((e) => {
+        const hasThumb = Boolean(e.featureImage);
+        const thumbHtml = hasThumb
+          ? `<div class="essay-thumb"><img src="${escapeHtml(thumbUrl(e.featureImage))}" alt="${escapeHtml(e.title)}" loading="lazy"></div>`
+          : "";
+        return `
+        <article class="essay-row ${hasThumb ? "has-thumb" : ""}" data-open-essay="${escapeHtml(e.id)}" tabindex="0" role="button">
+          <div class="essay-aside">
+            <div class="essay-date">${escapeHtml(e.date)}</div>
+            <div class="essay-meta">${escapeHtml((e.tags || [e.category]).join(" / "))}</div>
+            <div class="essay-meta">${escapeHtml(e.readTime)}</div>
+          </div>
+          <div>
+            <h3 class="essay-title">${escapeHtml(e.title)}</h3>
+            ${e.excerpt ? `<p class="essay-excerpt">${escapeHtml(e.excerpt)}</p>` : ""}
+          </div>
+          ${thumbHtml}
+        </article>
+      `;
+      })
+      .join("");
+  }
+
+  /* ------------------------------------------------------------------------
+     Article & About Reader Navigation (with #post/<slug> & #about routing)
+     ------------------------------------------------------------------------ */
+  function openEssay(essayId, pushHash = true) {
+    const essay = DATA.essays.find((e) => e.id === essayId);
+    if (!essay) return;
+
+    currentEssayId = essayId;
+    document.title = `${essay.title} · XnLemon`;
+    if (pushHash && location.hash !== `#post/${essayId}`) {
+      history.pushState(null, "", `#post/${essayId}`);
+    }
+
+    document.getElementById("home-view").hidden = true;
+    document.getElementById("reader-view").hidden = false;
+    document.getElementById("read-progress").classList.add("is-visible");
+
+    document.getElementById("reader-date").textContent = essay.date;
+    document.getElementById("reader-cat").textContent = (essay.tags || [essay.category]).join(" / ");
+    document.getElementById("reader-time").textContent = `${essay.readTime} read`;
+    document.getElementById("reader-title").textContent = essay.title;
+
+    const featEl = document.getElementById("reader-feature");
+    if (essay.featureImage) {
+      featEl.innerHTML = `<img src="${escapeHtml(essay.featureImage)}" alt="${escapeHtml(essay.title)}">`;
+      featEl.hidden = false;
+    } else {
+      featEl.innerHTML = "";
+      featEl.hidden = true;
+    }
+
+    const bodyEl = document.getElementById("reader-body");
+    bodyEl.innerHTML = essay.bodyHtml;
+    if (window.BlogWidgets) window.BlogWidgets.mountAll(bodyEl);
+
+    const tocAside = document.querySelector(".reader-toc");
+    const tocList = document.getElementById("reader-toc-list");
+    const toc = essay.toc || [];
+    if (toc.length >= 2) {
+      tocAside.style.display = "";
+      tocList.innerHTML = toc
+        .map((item) => `<li class="toc-l${item.level || 2}"><a href="#${item.id}">${escapeHtml(item.title)}</a></li>`)
+        .join("");
+    } else {
+      tocAside.style.display = "none";
+      tocList.innerHTML = "";
+    }
+
+    const idx = DATA.essays.findIndex((e) => e.id === essayId);
+    const nextEssay = DATA.essays[(idx + 1) % DATA.essays.length];
+    const nextBtn = document.getElementById("reader-next-btn");
+    nextBtn.hidden = false;
+    nextBtn.textContent = `下一篇：${nextEssay.title} →`;
+    nextBtn.dataset.openEssay = nextEssay.id;
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    updateReadProgress();
+  }
+
+  function openAbout(pushHash = true) {
+    const about = DATA.aboutPage;
+    if (!about) return;
+
+    currentEssayId = "__about__";
+    document.title = `${about.title} · XnLemon`;
+    if (pushHash && location.hash !== "#about") {
+      history.pushState(null, "", "#about");
+    }
+
+    document.getElementById("home-view").hidden = true;
+    document.getElementById("reader-view").hidden = false;
+    document.getElementById("read-progress").classList.add("is-visible");
+
+    document.getElementById("reader-date").textContent = about.date;
+    document.getElementById("reader-cat").textContent = "About";
+    document.getElementById("reader-time").textContent = "XnLemon / Nene7ko_";
+    document.getElementById("reader-title").textContent = about.title;
+    document.getElementById("reader-feature").hidden = true;
+    document.getElementById("reader-body").innerHTML = about.bodyHtml;
+    document.querySelector(".reader-toc").style.display = "none";
+    document.getElementById("reader-next-btn").hidden = true;
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+    updateReadProgress();
+  }
+
+  function closeReader(scrollToAnchor, pushHash = true) {
+    currentEssayId = null;
+    document.title = "XnLemon · 雾面玻璃里的余温";
+    if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about")) {
+      history.pushState(null, "", scrollToAnchor || window.location.pathname);
+    }
+    document.getElementById("reader-view").hidden = true;
+    document.getElementById("home-view").hidden = false;
+    document.getElementById("read-progress").classList.remove("is-visible");
+
+    if (scrollToAnchor) {
+      const target = document.querySelector(scrollToAnchor);
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function syncFromHash() {
+    const h = location.hash || "";
+    if (h.startsWith("#post/")) {
+      const slug = decodeURIComponent(h.slice(6));
+      openEssay(slug, false);
+    } else if (h === "#about") {
+      openAbout(false);
+    } else if (currentEssayId) {
+      closeReader(null, false);
+    }
+  }
+
+  function updateReadProgress() {
+    if (!currentEssayId) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(1, Math.max(0, window.scrollY / max));
+    document.getElementById("read-progress-fill").style.transform = `scaleX(${pct})`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Command Palette (⌘K)
+     ------------------------------------------------------------------------ */
+  function openCmd() {
+    const modal = document.getElementById("cmd-modal");
+    const input = document.getElementById("cmd-input");
+    modal.hidden = false;
+    input.value = "";
+    renderCmdList("");
+    requestAnimationFrame(() => input.focus());
+  }
+
+  function closeCmd() {
+    document.getElementById("cmd-modal").hidden = true;
+  }
+
+  function renderCmdList(query) {
+    const q = (query || "").trim().toLowerCase();
+    const items = [];
+
+    DATA.essays.forEach((e) => {
+      items.push({
+        label: `阅读 · ${e.title}`,
+        meta: e.category,
+        run: () => openEssay(e.id)
+      });
+    });
+
+    if (DATA.aboutPage) {
+      items.push({
+        label: `关于 · ${DATA.aboutPage.title}`,
+        meta: "Page",
+        run: () => openAbout()
+      });
+    }
+
+    items.push({
+      label: "重播顶部小签名 · XnLemon ♥",
+      meta: "Action",
+      run: () => playSignature()
+    });
+
+    items.push({
+      label: lampEnabled ? "关闭鼠标跟随微光" : "开启鼠标跟随微光",
+      meta: "Visual",
+      run: () => {
+        lampEnabled = !lampEnabled;
+        document.body.classList.toggle("lamp-off", !lampEnabled);
+      }
+    });
+
+    items.push({
+      label: isOwner ? "退出主人模式 · 锁定碎片发布" : "主人登录 · 解锁碎片发布",
+      meta: "Auth",
+      run: () => {
+        if (isOwner) {
+          isOwner = false;
+          setSavedToken("");
+          updateOwnerUI();
+        } else {
+          openOwnerModal();
+        }
+      }
+    });
+
+    items.push({
+      label: "前往我的 PPT 展馆 · xnlemon.top/exhibit/example",
+      meta: "Exhibit",
+      run: () => window.open("https://xnlemon.top/exhibit/example", "_blank", "noopener")
+    });
+
+    const filtered = q
+      ? items.filter((it) => it.label.toLowerCase().includes(q) || it.meta.toLowerCase().includes(q))
+      : items;
+
+    const listEl = document.getElementById("cmd-list");
+    listEl.innerHTML = filtered
+      .map(
+        (it, i) => `
+        <button class="cmd-item" data-cmd-idx="${i}">
+          <span>${escapeHtml(it.label)}</span>
+          <small>${escapeHtml(it.meta)}</small>
+        </button>
+      `
+      )
+      .join("");
+
+    listEl._handlers = filtered;
+  }
+
+  /* ------------------------------------------------------------------------
+     Live Clock & Ambient Cursor Lamp
+     ------------------------------------------------------------------------ */
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const el = document.getElementById("live-clock");
+    if (el) el.textContent = `${hh}:${mm}`;
+  }
+
+  function formatAgo(sec) {
+    if (!sec || sec < 60) return "刚刚";
+    if (sec < 3600) return `${Math.floor(sec / 60)} 分钟前`;
+    if (sec < 86400) return `${Math.floor(sec / 3600)} 小时前`;
+    return `${Math.floor(sec / 86400)} 天前`;
+  }
+
+  async function fetchLiveStatus() {
+    const dotEl = document.getElementById("live-status-dot");
+    const textEl = document.getElementById("live-status-text");
+    if (!dotEl || !textEl) return;
+
+    try {
+      const res = await fetch(STATUS_API, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const s = await res.json();
+
+      dotEl.className = `status-dot is-${s.presence || "offline"}`;
+
+      const parts = [];
+      if (s.presence === "offline") {
+        const ago = s.updatedAt ? `${formatAgo(s.ageSec)}活跃` : "休息中";
+        parts.push(`离线 · ${ago}`);
+      } else {
+        const mainText = s.app ? `${escapeHtml(s.activity)} <span class="status-sub-pill">(${escapeHtml(s.app)})</span>` : escapeHtml(s.activity || "正在电脑前");
+        parts.push(mainText);
+        if (s.battery != null) {
+          const chargeMark = s.charging ? "⚡" : "";
+          parts.push(`<span class="status-sub-pill">Mac ${chargeMark}${Number(s.battery)}%</span>`);
+        }
+        if (s.music) {
+          parts.push(`<span class="status-music">♪ ${escapeHtml(s.music)}</span>`);
+        }
+      }
+
+      textEl.innerHTML = parts.join(` <span class="status-sep">·</span> `);
+    } catch (_) {
+      dotEl.className = "status-dot is-offline";
+      textEl.textContent = "仍在热爱里慢慢写字";
+    }
+  }
+
+  function initCursorLamp() {
+    const lamp = document.getElementById("cursor-lamp");
+    if (!lamp) return;
+    let tx = window.innerWidth * 0.56;
+    let ty = 240;
+    let cx = tx;
+    let cy = ty;
+
+    window.addEventListener(
+      "mousemove",
+      (e) => {
+        tx = e.clientX;
+        ty = e.clientY;
+        document.body.classList.add("lamp-ready");
+      },
+      { passive: true }
+    );
+
+    function loop() {
+      cx += (tx - cx) * 0.085;
+      cy += (ty - cy) * 0.085;
+      lamp.style.left = `${cx}px`;
+      lamp.style.top = `${cy}px`;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function openOwnerModal() {
+    const modal = document.getElementById("owner-modal");
+    const input = document.getElementById("owner-token-input");
+    const err = document.getElementById("owner-auth-err");
+    err.textContent = "";
+    input.value = "";
+    modal.hidden = false;
+    requestAnimationFrame(() => input.focus());
+  }
+
+  function closeOwnerModal() {
+    document.getElementById("owner-modal").hidden = true;
+  }
+
+  /* ------------------------------------------------------------------------
+     Boot & Events
+     ------------------------------------------------------------------------ */
+  function init() {
+    renderFragments();
+    renderEssayFilters();
+    renderEssays();
+    updateClock();
+    setInterval(updateClock, 15000);
+    fetchLiveStatus();
+    fetchCloudFragments();
+    fetchSparks();
+    setInterval(() => {
+      if (!document.hidden) fetchLiveStatus();
+    }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        fetchLiveStatus();
+        fetchCloudFragments();
+      }
+    });
+    initCursorLamp();
+    playSignature();
+    updateSparkUI();
+
+    // Silently re-verify saved owner token on load
+    const savedTok = getSavedToken();
+    if (savedTok) {
+      verifyOwnerToken(savedTok).then((ok) => {
+        isOwner = ok;
+        if (!ok) setSavedToken("");
+        updateOwnerUI();
+      });
+    }
+
+    document.getElementById("owner-auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("owner-token-input");
+      const err = document.getElementById("owner-auth-err");
+      const btn = document.getElementById("owner-auth-submit");
+      const tok = input.value.trim();
+      if (!tok) return;
+      btn.disabled = true;
+      btn.textContent = "验证中…";
+      err.textContent = "";
+      const ok = await verifyOwnerToken(tok);
+      btn.disabled = false;
+      btn.textContent = "验证并解锁";
+      if (ok) {
+        setSavedToken(tok);
+        isOwner = true;
+        updateOwnerUI();
+        closeOwnerModal();
+      } else {
+        err.textContent = "密钥不正确（HTTP 401）";
+      }
+    });
+
+    document.addEventListener("click", async (e) => {
+      const catBtn = e.target.closest("[data-category]");
+      if (catBtn) {
+        currentCategory = catBtn.dataset.category;
+        renderEssayFilters();
+        renderEssays();
+        return;
+      }
+
+      const fragTagBtn = e.target.closest("[data-frag-tag]");
+      if (fragTagBtn) {
+        selectedFragTag = fragTagBtn.dataset.fragTag;
+        document.querySelectorAll("[data-frag-tag]").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.fragTag === selectedFragTag);
+        });
+        return;
+      }
+
+      if (e.target.closest("[data-open-about]")) {
+        e.preventDefault();
+        openAbout();
+        return;
+      }
+
+      const essayEl = e.target.closest("[data-open-essay]");
+      if (essayEl && !e.target.closest("[data-del-frag]")) {
+        openEssay(essayEl.dataset.openEssay);
+        return;
+      }
+
+      const navAnchor = e.target.closest("[data-nav-section]");
+      if (navAnchor) {
+        e.preventDefault();
+        closeReader(navAnchor.dataset.navSection);
+        return;
+      }
+
+      if (e.target.closest("#nav-sig-btn")) {
+        closeReader();
+        playSignature();
+        return;
+      }
+
+      if (e.target.closest("[data-go-home]")) {
+        closeReader();
+        return;
+      }
+
+      const sparkBtn = e.target.closest("[data-add-spark]");
+      if (sparkBtn) {
+        addSpark();
+        sparkBtn.classList.add("is-popped");
+        setTimeout(() => sparkBtn.classList.remove("is-popped"), 160);
+        return;
+      }
+
+      if (e.target.closest("#open-composer-btn")) {
+        if (!isOwner) return;
+        const box = document.getElementById("composer-box");
+        box.hidden = !box.hidden;
+        if (!box.hidden) document.getElementById("composer-input").focus();
+        return;
+      }
+
+      const delFragBtn = e.target.closest("[data-del-frag]");
+      if (delFragBtn) {
+        e.stopPropagation();
+        if (!isOwner) return;
+        await deleteCloudFragment(delFragBtn.dataset.delFrag);
+        return;
+      }
+
+      if (e.target.closest("#save-fragment-btn")) {
+        if (!isOwner) return;
+        const input = document.getElementById("composer-input");
+        const btn = document.getElementById("save-fragment-btn");
+        const val = input.value.trim();
+        if (!val) return;
+        btn.disabled = true;
+        btn.textContent = "发布中…";
+        const ok = await publishCloudFragment(val, selectedFragTag);
+        btn.disabled = false;
+        btn.textContent = "发布到云端";
+        if (ok) {
+          input.value = "";
+          document.getElementById("composer-box").hidden = true;
+        }
+        return;
+      }
+
+      if (e.target.closest("#open-cmd-btn")) {
+        openCmd();
+        return;
+      }
+
+      if (e.target.closest("#close-owner-modal") || e.target === document.getElementById("owner-modal")) {
+        closeOwnerModal();
+        return;
+      }
+
+      const cmdItem = e.target.closest("[data-cmd-idx]");
+      if (cmdItem) {
+        const listEl = document.getElementById("cmd-list");
+        const handler = listEl._handlers && listEl._handlers[Number(cmdItem.dataset.cmdIdx)];
+        closeCmd();
+        if (handler) handler.run();
+        return;
+      }
+
+      if (e.target === document.getElementById("cmd-modal")) {
+        closeCmd();
+      }
+    });
+
+    document.getElementById("cmd-input").addEventListener("input", (e) => {
+      renderCmdList(e.target.value);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const modal = document.getElementById("cmd-modal");
+        modal.hidden ? openCmd() : closeCmd();
+      } else if (e.key === "Escape") {
+        const ownerModal = document.getElementById("owner-modal");
+        const cmdModal = document.getElementById("cmd-modal");
+        if (!ownerModal.hidden) {
+          closeOwnerModal();
+        } else if (!cmdModal.hidden) {
+          closeCmd();
+        } else if (currentEssayId) {
+          closeReader();
+        }
+      }
+    });
+
+    window.addEventListener("scroll", updateReadProgress, { passive: true });
+    window.addEventListener("hashchange", syncFromHash);
+    syncFromHash();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

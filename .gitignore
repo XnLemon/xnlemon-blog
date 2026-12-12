@@ -1,0 +1,15 @@
+# Private local backups & unpublished Ghost drafts (never push to public GitHub)
+backup/
+
+# Local secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+
+# OS / Editor / Logs
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

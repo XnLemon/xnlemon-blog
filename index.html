@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XnLemon · 雾面玻璃里的余温</title>
+  <link rel="stylesheet" href="styles/themes.css?v=3">
+  <link rel="stylesheet" href="styles/main.css?v=7">
+  <link rel="stylesheet" href="styles/figures.css?v=4">
+</head>
+<body>
+  <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
+  <svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+    <defs>
+      <marker id="fig-arrow" markerWidth="4.4" markerHeight="4.4" refX="8.5" refY="5" orient="auto-start-reverse" viewBox="0 0 10 10">
+        <path d="M0.5 0.8 L9.5 5 L0.5 9.2 Z" fill="var(--fig-line)"/>
+      </marker>
+      <marker id="fig-arrow-accent" markerWidth="4.4" markerHeight="4.4" refX="8.5" refY="5" orient="auto-start-reverse" viewBox="0 0 10 10">
+        <path d="M0.5 0.8 L9.5 5 L0.5 9.2 Z" fill="var(--fig-accent)"/>
+      </marker>
+      <marker id="fig-arrow-muted" markerWidth="4.4" markerHeight="4.4" refX="8.5" refY="5" orient="auto-start-reverse" viewBox="0 0 10 10">
+        <path d="M0.5 0.8 L9.5 5 L0.5 9.2 Z" fill="var(--fig-faint)"/>
+      </marker>
+    </defs>
+  </svg>
+  <!-- Deep Frosted Glass Gray Atmosphere -->
+  <div id="frost-backdrop" aria-hidden="true">
+    <div class="frost-orb frost-orb-1"></div>
+    <div class="frost-orb frost-orb-2"></div>
+    <div class="frost-orb frost-orb-3"></div>
+    <div class="frost-orb frost-orb-4"></div>
+  </div>
+
+  <!-- Trailing Warm Cursor Lamp -->
+  <div id="cursor-lamp" aria-hidden="true"></div>
+
+  <!-- Reading Progress Line -->
+  <div id="read-progress" aria-hidden="true"><div id="read-progress-fill"></div></div>
+
+  <!-- Floating Rounded Pill Header with Mini Handwritten Signature -->
+  <div class="site-nav-wrap">
+    <header class="site-nav">
+      <button class="brand-sig-btn" id="nav-sig-btn" type="button" data-go-home title="XnLemon · 回到首页并重播签名">
+        <svg class="mini-sig" id="mini-sig" viewBox="0 0 640 155" role="img" aria-label="XnLemon">
+          <path class="sig-path sig-p1" pathLength="1"
+            d="M 24 44 C 34 30, 48 34, 60 56 C 74 80, 88 104, 102 114 C 109 118, 114 113, 118 105" />
+          <path class="sig-path sig-p2" pathLength="1"
+            d="M 26 112 C 48 96, 76 62, 106 31 C 111 26, 117 29, 113 36" />
+          <path class="sig-path sig-p3" pathLength="1"
+            d="M 122 106 C 127 92, 132 76, 136 72 C 138 78, 135 98, 135 108 C 143 86, 157 71, 169 72 C 179 73, 175 96, 177 108 C 179 114, 188 111, 196 100" />
+          <path class="sig-path sig-p4" pathLength="1"
+            d="M 218 78 C 234 56, 249 36, 244 29 C 237 23, 223 48, 214 84 C 207 109, 209 116, 224 115 C 242 114, 258 109, 272 104" />
+          <path class="sig-path sig-p5" pathLength="1"
+            d="M 272 98
+               C 292 94, 312 83, 311 72 C 310 64, 294 65, 286 78 C 278 92, 284 112, 302 112 C 314 112, 324 98, 330 82
+               C 336 70, 340 71, 340 83 C 340 95, 338 107, 338 109
+               C 346 84, 357 71, 367 71 C 375 71, 371 96, 371 109
+               C 379 84, 391 71, 401 71 C 409 71, 405 96, 407 108 C 409 114, 417 110, 425 96
+               C 432 76, 448 68, 458 77 C 448 68, 428 76, 428 95 C 428 112, 448 115, 459 100 C 466 89, 463 77, 457 78 C 462 84, 468 95, 474 106
+               C 479 90, 483 75, 487 71 C 489 77, 486 97, 486 108
+               C 494 84, 508 70, 520 71 C 530 72, 526 97, 528 108 C 531 115, 541 110, 550 95" />
+          <path class="sig-path sig-swoosh sig-p6" pathLength="1"
+            d="M 68 139 C 190 127, 350 125, 496 135" />
+          <path class="sig-path sig-heart" pathLength="1"
+            d="M 586 67 C 577 48, 553 52, 556 74 C 560 93, 576 103, 586 113 C 598 101, 617 89, 619 69 C 621 49, 596 47, 586 67" />
+          <circle class="sig-spark" cx="626" cy="48" r="4.5" />
+          <circle class="sig-spark" cx="614" cy="38" r="2.8" />
+        </svg>
+      </button>
+
+      <span class="nav-sep" aria-hidden="true"></span>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link" href="#fragments" data-nav-section="#fragments">碎片</a>
+        <a class="nav-link" href="#journal" data-nav-section="#journal">文字</a>
+        <a class="nav-link" href="#exhibits" data-nav-section="#exhibits">展馆</a>
+        <a class="nav-link" href="#about" data-open-about>关于</a>
+      </nav>
+
+      <span class="nav-sep" aria-hidden="true"></span>
+
+      <button class="cmd-btn" id="open-cmd-btn" type="button" title="快捷搜索与指令 (⌘K)">⌘K</button>
+    </header>
+  </div>
+
+  <main>
+    <!-- ====================================================================
+         HOME VIEW — Pure Flat Editorial Layout (Zero Cards)
+         ==================================================================== -->
+    <div id="home-view">
+      <!-- TOP PERSONAL INTRO -->
+      <section class="intro-section">
+        <div class="measure">
+          <div class="intro-identity">
+            <div class="avatar-flat">
+              <img src="assets/img/avatar.jpg" alt="XnLemon Avatar">
+            </div>
+            <div>
+              <div class="intro-name-row">
+                <h1 class="intro-name">XnLemon</h1>
+                <span class="intro-handle">xnlemon.top · digital garden</span>
+              </div>
+              <div class="intro-status" id="live-status" title="实时同步自 XnLemon 的 Mac（每 30 秒更新）">
+                <span class="status-dot is-online" id="live-status-dot"></span>
+                <span id="live-clock">03:08</span>
+                <span class="status-sep">·</span>
+                <span id="live-status-text">同步本机状态中…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="intro-meta-strip">
+            <div class="intro-meta-items">
+              <span class="intro-quote">ありがとう、頑張って、好きです</span>
+              <span class="intro-aka">a.k.a <strong>Nene7ko_</strong> <span class="status-sep">·</span> Love <strong class="love-mention">@Summer7</strong></span>
+            </div>
+            <button class="flat-action-btn" type="button" data-add-spark>
+              <span>♥ 留一点温度</span>
+              <span data-spark-count>27</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 · FRAGMENTS -->
+      <section class="flat-section" id="fragments">
+        <div class="measure">
+          <div class="section-bar">
+            <div class="section-label">
+              <span class="section-idx">01</span>
+              <h2 class="section-title">此刻碎片</h2>
+            </div>
+            <button class="flat-text-btn" id="open-composer-btn" type="button" hidden>+ 随手记一句</button>
+          </div>
+
+          <div class="composer-flat" id="composer-box" hidden>
+            <textarea class="composer-input" id="composer-input" placeholder="写下一句此刻的想法，发布后全站立即可见…"></textarea>
+            <div class="composer-bar">
+              <div class="composer-tags" id="composer-tags">
+                <button class="filter-tab is-active" type="button" data-frag-tag="此刻">此刻</button>
+                <button class="filter-tab" type="button" data-frag-tag="夜谈">夜谈</button>
+                <button class="filter-tab" type="button" data-frag-tag="随笔">随笔</button>
+                <button class="filter-tab" type="button" data-frag-tag="设计">设计</button>
+                <button class="filter-tab" type="button" data-frag-tag="Daily">Daily</button>
+              </div>
+              <button class="flat-submit-btn" id="save-fragment-btn" type="button">发布到云端</button>
+            </div>
+          </div>
+
+          <div class="fragments-list" id="fragments-list"></div>
+        </div>
+      </section>
+
+      <!-- 02 · JOURNAL -->
+      <section class="flat-section" id="journal">
+        <div class="measure">
+          <div class="section-bar">
+            <div class="section-label">
+              <span class="section-idx">02</span>
+              <h2 class="section-title">文字与思考</h2>
+            </div>
+            <div class="filter-row" id="essay-filters"></div>
+          </div>
+
+          <div class="essay-list" id="essay-list"></div>
+        </div>
+      </section>
+
+      <!-- 03 · EXHIBITS -->
+      <section class="flat-section" id="exhibits">
+        <div class="measure">
+          <div class="section-bar">
+            <div class="section-label">
+              <span class="section-idx">03</span>
+              <h2 class="section-title">展馆与小作品</h2>
+            </div>
+          </div>
+
+          <div class="exhibits-list">
+            <a class="exhibit-row" href="https://xnlemon.top/exhibit/example" target="_blank" rel="noopener">
+              <span class="exhibit-tag">LIVE</span>
+              <div>
+                <div class="exhibit-name">DeckKit · 多风格网页 PPT 引擎</div>
+                <p class="exhibit-desc">1920×1080 锁定比例画布、6 套可热切视觉皮肤、15 种版式与手写动效名片，零依赖部署在 /exhibit/example。</p>
+                <div class="exhibit-dots" aria-hidden="true">
+                  <span style="background:#fbf7f0"></span>
+                  <span style="background:#08090a"></span>
+                  <span style="background:#006dff"></span>
+                  <span style="background:#d92d20"></span>
+                  <span style="background:#7c5cff"></span>
+                  <span style="background:#233d32"></span>
+                </div>
+              </div>
+              <span class="exhibit-arrow">/exhibit/example ↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         FLAT ARTICLE READER VIEW
+         ==================================================================== -->
+    <div id="reader-view" hidden>
+      <div class="reader-shell">
+        <article>
+          <button class="reader-back" type="button" data-go-home>← 返回首页</button>
+          <div class="article-meta-top">
+            <span id="reader-date"></span>
+            <span>·</span>
+            <span id="reader-cat"></span>
+            <span>·</span>
+            <span id="reader-time"></span>
+          </div>
+          <h1 class="article-title" id="reader-title"></h1>
+          <div id="reader-feature" hidden style="margin-top:24px"></div>
+          <div class="article-body" id="reader-body"></div>
+
+          <div class="article-footer">
+            <button class="flat-action-btn" type="button" data-add-spark>
+              ♥ 喜欢这篇 · <span data-spark-count>27</span>
+            </button>
+            <button class="flat-text-btn" id="reader-next-btn" type="button"></button>
+          </div>
+        </article>
+
+        <aside class="reader-toc">
+          <div class="toc-label">ON THIS PAGE</div>
+          <ul class="toc-list" id="reader-toc-list"></ul>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 XnLemon</span>
+    </div>
+  </footer>
+
+  <!-- Command Palette Modal (⌘K) -->
+  <div class="cmd-backdrop" id="cmd-modal" hidden>
+    <div class="cmd-dialog" role="dialog" aria-label="快捷搜索与指令">
+      <div class="cmd-input-wrap">
+        <span style="font-family:var(--font-mono);color:var(--ink-3)">⌘</span>
+        <input class="cmd-input" id="cmd-input" type="text" placeholder="搜索文章、开关鼠标微光或主人登录…">
+      </div>
+      <div class="cmd-list" id="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Owner Auth Modal (Unlocked via ⌘K) -->
+  <div class="cmd-backdrop" id="owner-modal" hidden>
+    <div class="cmd-dialog" style="width:min(420px,100%);padding:22px 24px" role="dialog" aria-label="主人身份验证">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <span style="font-weight:700;font-size:15.5px">主人身份验证</span>
+        <button class="fragment-del" id="close-owner-modal" type="button" title="关闭">×</button>
+      </div>
+      <p style="font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-bottom:14px">
+        输入你的个人 API Token 验证通过后，将在本机浏览器解锁「此刻碎片」的云端发布与删除权限。
+      </p>
+      <form id="owner-auth-form" style="display:flex;flex-direction:column;gap:12px">
+        <input class="owner-token-input" id="owner-token-input" type="password" autocomplete="current-password" placeholder="粘贴 ~/.config/xnlemon-status/env 中的 Token…" required>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <span id="owner-auth-err" style="font-family:var(--font-mono);font-size:12px;color:#b84238"></span>
+          <button class="flat-submit-btn" type="submit" id="owner-auth-submit">验证并解锁</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="data/content.js?v=6"></script>
+  <script src="widgets/registry.js?v=4"></script>
+  <script src="app.js?v=7"></script>
+</body>
+</html>
