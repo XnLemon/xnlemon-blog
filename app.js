@@ -379,8 +379,8 @@
   function closeReader(scrollToAnchor, pushHash = true) {
     currentEssayId = null;
     document.title = "XnLemon's Blog";
-    if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about")) {
-      history.pushState(null, "", scrollToAnchor || window.location.pathname);
+    if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about" || location.pathname !== "/")) {
+      history.pushState(null, "", scrollToAnchor || "/");
     }
     document.getElementById("reader-view").hidden = true;
     document.getElementById("home-view").hidden = false;
@@ -399,9 +399,22 @@
     if (h.startsWith("#post/")) {
       const slug = decodeURIComponent(h.slice(6));
       openEssay(slug, false);
-    } else if (h === "#about") {
+      return;
+    }
+    if (h === "#about") {
       openAbout(false);
-    } else if (currentEssayId) {
+      return;
+    }
+    const slug = location.pathname.replace(/^\/+|\/+$/g, "");
+    if (slug === "about") {
+      openAbout(false);
+      return;
+    }
+    if (slug && DATA.essays.some((e) => e.id === slug)) {
+      openEssay(slug, false);
+      return;
+    }
+    if (currentEssayId) {
       closeReader(null, false);
     }
   }
