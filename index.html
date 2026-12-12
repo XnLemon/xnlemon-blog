@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>XnLemon's Blog</title>
   <link rel="stylesheet" href="styles/themes.css?v=3">
-  <link rel="stylesheet" href="styles/main.css?v=10">
-  <link rel="stylesheet" href="styles/figures.css?v=4">
+  <link rel="stylesheet" href="styles/main.css?v=11">
 </head>
 <body>
   <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
@@ -93,7 +92,7 @@
         <div class="measure">
           <div class="intro-identity">
             <div class="avatar-flat">
-              <img src="assets/img/avatar.jpg" alt="XnLemon Avatar">
+              <img src="assets/img/avatar-160.jpg?v=1" alt="XnLemon Avatar" width="160" height="160" fetchpriority="high" decoding="async">
             </div>
             <div>
               <div class="intro-name-row">
@@ -271,8 +270,7 @@
     </div>
   </div>
 
-  <script src="data/content.js?v=7"></script>
-  <script src="widgets/registry.js?v=4"></script>
-  <script src="app.js?v=13"></script>
+  <script defer src="data/content.js?v=7"></script>
+  <script defer id="blog-app" src="app.js?v=14" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=4"></script>
 </body>
 </html>

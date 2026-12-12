@@ -251,12 +251,74 @@
       .join("");
   }
 
+  const FEATURE_SIZES = {
+    "assets/uploads/powercontext-openclaw/cover.png": [1600, 900],
+    "assets/uploads/2026/08/HPP3CX6bEAAk-fM--1-.jpg": [1530, 1979],
+    "assets/uploads/2026/08/HOoHboXbgAAj3L5.jpg": [1582, 2048],
+    "assets/uploads/2026/07/977C3A8A95B2CC8FDAA7881E82F8138F.jpg": [2000, 2829],
+    "assets/uploads/2026/07/96138542c945b9121b8cb1a692d5a6cc.jpg": [1600, 1171],
+    "assets/uploads/2026/07/2078F2692825439EDC8EA55E82B04C69.jpg": [1920, 1097],
+    "assets/uploads/2026/03/FBA09E161DEDACD54B838C149FAAD534-3.jpg": [1920, 1023]
+  };
+
   function thumbUrl(src) {
     if (!src) return "";
+    if (src.startsWith("assets/")) {
+      const basename = src.split("/").pop().replace(/\.[^.]+$/, "");
+      return `assets/thumbs/${basename}.jpg`;
+    }
     if (src.includes("images.unsplash.com")) {
-      return src.replace(/([?&])w=\d+/, "$1w=480");
+      const url = new URL(src);
+      url.searchParams.set("w", "360");
+      url.searchParams.set("q", "70");
+      return url.href;
     }
     return src;
+  }
+
+  const readerAssetLoads = new Map();
+  function loadReaderAssets() {
+    const appScript = document.getElementById("blog-app");
+    return Promise.all([
+      ["link", appScript.dataset.figuresCss],
+      ["script", appScript.dataset.widgetsSrc]
+    ].map(([tag, url]) => {
+      if (!readerAssetLoads.has(url)) {
+        readerAssetLoads.set(url, new Promise((resolve, reject) => {
+          const el = document.createElement(tag);
+          if (tag === "link") {
+            el.rel = "stylesheet";
+            el.href = url;
+          } else {
+            el.src = url;
+            el.defer = true;
+          }
+          el.onload = resolve;
+          el.onerror = () => {
+            el.remove();
+            readerAssetLoads.delete(url);
+            reject(new Error(`Could not load ${url}`));
+          };
+          document.head.appendChild(el);
+        }));
+      }
+      return readerAssetLoads.get(url);
+    }));
+  }
+
+  function prepareBodyImages(body) {
+    body.querySelectorAll("img").forEach((img) => {
+      img.loading = "lazy";
+      img.decoding = "async";
+    });
+  }
+
+  function renderBodyHtml(body, html) {
+    // Set loading hints before attaching images, so eager requests never start.
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    prepareBodyImages(template.content);
+    body.replaceChildren(template.content);
   }
 
   function renderEssays() {
@@ -270,7 +332,7 @@
       .map((e) => {
         const hasThumb = Boolean(e.featureImage);
         const thumbHtml = hasThumb
-          ? `<div class="essay-thumb"><img src="${escapeHtml(thumbUrl(e.featureImage))}" alt="${escapeHtml(e.title)}" loading="lazy"></div>`
+          ? `<div class="essay-thumb"><img src="${escapeHtml(thumbUrl(e.featureImage))}" alt="${escapeHtml(e.title)}" loading="lazy" decoding="async" width="148" height="92"></div>`
           : "";
         return `
         <article class="essay-row ${hasThumb ? "has-thumb" : ""}" data-open-essay="${escapeHtml(e.id)}" tabindex="0" role="button">
@@ -314,7 +376,8 @@
 
     const featEl = document.getElementById("reader-feature");
     if (essay.featureImage) {
-      featEl.innerHTML = `<img src="${escapeHtml(essay.featureImage)}" alt="${escapeHtml(essay.title)}">`;
+      const [width, height] = FEATURE_SIZES[essay.featureImage] || [2000, 1333];
+      featEl.innerHTML = `<img src="${escapeHtml(essay.featureImage)}" alt="${escapeHtml(essay.title)}" loading="lazy" decoding="async" width="${width}" height="${height}">`;
       featEl.hidden = false;
     } else {
       featEl.innerHTML = "";
@@ -322,8 +385,12 @@
     }
 
     const bodyEl = document.getElementById("reader-body");
-    bodyEl.innerHTML = essay.bodyHtml;
-    if (window.BlogWidgets) window.BlogWidgets.mountAll(bodyEl);
+    renderBodyHtml(bodyEl, essay.bodyHtml);
+    loadReaderAssets().then(() => {
+      // Navigation may have replaced the body while the assets were loading.
+      if (currentEssayId === essayId) window.BlogWidgets.mountAll(bodyEl);
+      scheduleReadProgress();
+    }).catch((error) => console.warn("Reader assets unavailable:", error));
 
     const tocAside = document.querySelector(".reader-toc");
     const tocList = document.getElementById("reader-toc-list");
@@ -346,7 +413,7 @@
     nextBtn.dataset.openEssay = nextEssay.id;
 
     window.scrollTo({ top: 0, behavior: "instant" });
-    updateReadProgress();
+    startReadProgress();
   }
 
   function openAbout(pushHash = true) {
@@ -368,15 +435,16 @@
     document.getElementById("reader-time").textContent = "XnLemon / Nene7ko_";
     document.getElementById("reader-title").textContent = about.title;
     document.getElementById("reader-feature").hidden = true;
-    document.getElementById("reader-body").innerHTML = about.bodyHtml;
+    renderBodyHtml(document.getElementById("reader-body"), about.bodyHtml);
     document.querySelector(".reader-toc").style.display = "none";
     document.getElementById("reader-next-btn").hidden = true;
 
     window.scrollTo({ top: 0, behavior: "instant" });
-    updateReadProgress();
+    startReadProgress();
   }
 
   function closeReader(scrollToAnchor, pushHash = true) {
+    stopReadProgress();
     currentEssayId = null;
     document.title = "XnLemon's Blog";
     if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about" || location.pathname !== "/")) {
@@ -417,6 +485,31 @@
     if (currentEssayId) {
       closeReader(null, false);
     }
+  }
+
+  let readProgressFrame = 0;
+
+  function scheduleReadProgress() {
+    if (!currentEssayId || readProgressFrame) return;
+    readProgressFrame = requestAnimationFrame(() => {
+      readProgressFrame = 0;
+      updateReadProgress();
+    });
+  }
+
+  function startReadProgress() {
+    window.addEventListener("scroll", scheduleReadProgress, { passive: true });
+    window.addEventListener("resize", scheduleReadProgress, { passive: true });
+    document.getElementById("reader-view").addEventListener("load", scheduleReadProgress, true);
+    scheduleReadProgress();
+  }
+
+  function stopReadProgress() {
+    window.removeEventListener("scroll", scheduleReadProgress);
+    window.removeEventListener("resize", scheduleReadProgress);
+    document.getElementById("reader-view").removeEventListener("load", scheduleReadProgress, true);
+    cancelAnimationFrame(readProgressFrame);
+    readProgressFrame = 0;
   }
 
   function updateReadProgress() {
@@ -563,30 +656,44 @@
 
   function initCursorLamp() {
     const lamp = document.getElementById("cursor-lamp");
-    if (!lamp) return;
+    if (!lamp || navigator.maxTouchPoints > 0 ||
+        window.matchMedia("(hover: none), (pointer: coarse), (prefers-reduced-motion: reduce)").matches) return;
     let tx = window.innerWidth * 0.56;
     let ty = 240;
     let cx = tx;
     let cy = ty;
-
-    window.addEventListener(
-      "mousemove",
-      (e) => {
-        tx = e.clientX;
-        ty = e.clientY;
-        document.body.classList.add("lamp-ready");
-      },
-      { passive: true }
-    );
+    let frame = 0;
 
     function loop() {
+      frame = 0;
+      if (document.hidden || !lampEnabled) return;
       cx += (tx - cx) * 0.085;
       cy += (ty - cy) * 0.085;
-      lamp.style.left = `${cx}px`;
-      lamp.style.top = `${cy}px`;
-      requestAnimationFrame(loop);
+      const settled = Math.abs(tx - cx) < 0.1 && Math.abs(ty - cy) < 0.1;
+      if (settled) { cx = tx; cy = ty; }
+      lamp.style.transform = `translate3d(${cx - 240}px, ${cy - 240}px, 0)`;
+      if (!settled) frame = requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+
+    function start() {
+      if (!frame && !document.hidden && lampEnabled) frame = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      document.body.classList.add("lamp-ready");
+      start();
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else if (document.body.classList.contains("lamp-ready")) {
+        start();
+      }
+    });
   }
 
   function openOwnerModal() {
@@ -802,7 +909,6 @@
       }
     });
 
-    window.addEventListener("scroll", updateReadProgress, { passive: true });
     window.addEventListener("hashchange", syncFromHash);
     syncFromHash();
   }
