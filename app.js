@@ -432,12 +432,6 @@
       }
     });
 
-    items.push({
-      label: "前往我的 PPT 展馆 · xnlemon.top/exhibit/example",
-      meta: "Exhibit",
-      run: () => window.open("https://xnlemon.top/exhibit/example", "_blank", "noopener")
-    });
-
     const filtered = q
       ? items.filter((it) => it.label.toLowerCase().includes(q) || it.meta.toLowerCase().includes(q))
       : items;
