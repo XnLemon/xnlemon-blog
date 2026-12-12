@@ -1,0 +1,19 @@
+[Unit]
+Description=XnLemon personal API
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/xnlemon-status/xnlemon-status
+EnvironmentFile=/opt/xnlemon-status/.env
+WorkingDirectory=/opt/xnlemon-status
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/xnlemon-status
+PrivateTmp=true
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

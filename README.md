@@ -50,3 +50,11 @@ Configure these **Repository Secrets** in GitHub (`Settings → Secrets and vari
 | `DEPLOY_PORT` *(optional)* | SSH port (defaults to `22`) |
 
 Merging any PR into `main` automatically syncs the static blog files (`index.html`, `app.js`, `styles/`, `data/`, `widgets/`, `assets/`) to the server via `rsync --delete` without touching `/var/www/exhibit` or `/opt/xnlemon-status`.
+
+## Backend
+
+`server/` is the standard-library Go replacement for the personal Python API (Go 1.22+). Run `cd server && go test ./... && go build -o xnlemon-status .`.
+
+It listens on `127.0.0.1:${PORT:-8095}`. Set `STATUS_TOKEN`, `OWNER_PASSWORD_HASH` (`pbkdf2_sha256:<iterations>:<salt_hex>:<hash_hex>`), and optionally `STATE_FILE` (default `/opt/xnlemon-status/state.json`). Its directory contains the existing `state.json`, `fragments.json`, `sparks.json`, `sessions.json`, and `auth_attempts.json`; copy these unchanged when migrating. Writes flush within about one second and on SIGTERM/SIGINT. Keep `.env` outside Git with mode 600.
+
+For initial installation, place the binary and `.env` in `/opt/xnlemon-status`, install `server/xnlemon-status.service` under `/etc/systemd/system/`, then run `systemctl daemon-reload && systemctl enable --now xnlemon-status`. Stop the Python service before starting Go. The backend deployment workflow uses the existing SSH secrets; its deploy user needs write access to that directory and permission to restart the service. Pushes to `main` changing `server/**` test, build, replace the binary, restart, and check `/api/status`. Backend-only changes skip static deployment.
