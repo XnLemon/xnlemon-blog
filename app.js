@@ -19,7 +19,7 @@
   let isOwner = false;
   let selectedFragTag = "此刻";
   let cloudFragments = [...(DATA.fragments || [])];
-  let sparkCount = 28;
+  let sparkCount = 0;
 
   function getSavedToken() {
     try {
