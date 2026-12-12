@@ -252,7 +252,7 @@
     if (!essay) return;
 
     currentEssayId = essayId;
-    document.title = `${essay.title} · XnLemon`;
+    document.title = `${essay.title} · XnLemon's Blog`;
     if (pushHash && location.hash !== `#post/${essayId}`) {
       history.pushState(null, "", `#post/${essayId}`);
     }
@@ -308,7 +308,7 @@
     if (!about) return;
 
     currentEssayId = "__about__";
-    document.title = `${about.title} · XnLemon`;
+    document.title = `${about.title} · XnLemon's Blog`;
     if (pushHash && location.hash !== "#about") {
       history.pushState(null, "", "#about");
     }
@@ -332,7 +332,7 @@
 
   function closeReader(scrollToAnchor, pushHash = true) {
     currentEssayId = null;
-    document.title = "XnLemon · 雾面玻璃里的余温";
+    document.title = "XnLemon's Blog";
     if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about")) {
       history.pushState(null, "", scrollToAnchor || window.location.pathname);
     }
