@@ -378,6 +378,25 @@ main {
   color: var(--ink-3);
 }
 
+.intro-socials {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.intro-social-link {
+  color: var(--ink-3);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.intro-social-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink-3);
+}
+
 .intro-status {
   margin-top: 5px;
   display: inline-flex;
