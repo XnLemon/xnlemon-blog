@@ -242,6 +242,7 @@
     const cats = ["全部", ...ordered];
 
     const row = document.getElementById("essay-filters");
+    const scrollLeft = row.scrollLeft;
     row.innerHTML = cats
       .map(
         (c) => `
@@ -249,6 +250,7 @@
       `
       )
       .join("");
+    row.scrollLeft = scrollLeft;
   }
 
   const FEATURE_SIZES = {
@@ -318,6 +320,16 @@
     const template = document.createElement("template");
     template.innerHTML = html;
     prepareBodyImages(template.content);
+    template.content.querySelectorAll("table").forEach((table) => {
+      if (table.parentElement?.classList.contains("table-scroll")) return;
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-scroll";
+      wrapper.tabIndex = 0;
+      wrapper.setAttribute("role", "region");
+      wrapper.setAttribute("aria-label", "表格，可横向滚动");
+      table.replaceWith(wrapper);
+      wrapper.appendChild(table);
+    });
     body.replaceChildren(template.content);
   }
 
@@ -522,22 +534,67 @@
   /* ------------------------------------------------------------------------
      Command Palette (⌘K)
      ------------------------------------------------------------------------ */
+  let modalReturnFocus = null;
+  let modalScrollY = 0;
+
+  function syncModalViewport() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    document.documentElement.style.setProperty("--modal-height", `${viewport.height}px`);
+    document.documentElement.style.setProperty("--modal-top", `${viewport.offsetTop}px`);
+  }
+
+  function showModal(modal, input) {
+    if (!document.body.classList.contains("modal-open")) {
+      modalReturnFocus = document.activeElement;
+      modalScrollY = window.scrollY;
+      // Fixed body also locks the background on iOS Safari.
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${modalScrollY}px`;
+      document.body.style.width = "100%";
+      document.body.classList.add("modal-open");
+      syncModalViewport();
+      window.visualViewport?.addEventListener("resize", syncModalViewport);
+      window.visualViewport?.addEventListener("scroll", syncModalViewport);
+    }
+    modal.hidden = false;
+    requestAnimationFrame(() => input.focus({ preventScroll: true }));
+  }
+
+  function hideModal(modal) {
+    modal.hidden = true;
+    if (document.querySelector(".cmd-backdrop:not([hidden])")) return;
+    document.body.classList.remove("modal-open");
+    window.visualViewport?.removeEventListener("resize", syncModalViewport);
+    window.visualViewport?.removeEventListener("scroll", syncModalViewport);
+    document.documentElement.style.removeProperty("--modal-height");
+    document.documentElement.style.removeProperty("--modal-top");
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.width = "";
+    window.scrollTo({ top: modalScrollY, behavior: "instant" });
+    modalReturnFocus?.focus({ preventScroll: true });
+  }
+
   function openCmd() {
     const modal = document.getElementById("cmd-modal");
     const input = document.getElementById("cmd-input");
-    modal.hidden = false;
     input.value = "";
     renderCmdList("");
-    requestAnimationFrame(() => input.focus());
+    showModal(modal, input);
   }
 
   function closeCmd() {
-    document.getElementById("cmd-modal").hidden = true;
+    hideModal(document.getElementById("cmd-modal"));
   }
 
   function renderCmdList(query) {
     const q = (query || "").trim().toLowerCase();
-    const items = [];
+    const items = [
+      { label: "碎片 · 此刻碎片", meta: "导航", run: () => closeReader("#fragments") },
+      { label: "文字 · 文字与思考", meta: "导航", run: () => closeReader("#journal") },
+      { label: "展馆 · 小作品", meta: "导航", run: () => closeReader("#exhibits") }
+    ];
 
     DATA.essays.forEach((e) => {
       items.push({
@@ -647,7 +704,7 @@
         }
       }
 
-      textEl.innerHTML = parts.join(` <span class="status-sep">·</span> `);
+      textEl.innerHTML = parts.map((part) => `<span class="status-item">${part}</span>`).join(` <span class="status-sep" aria-hidden="true">·</span> `);
     } catch (_) {
       dotEl.className = "status-dot is-offline";
       textEl.textContent = "仍在热爱里慢慢写字";
@@ -702,12 +759,11 @@
     const err = document.getElementById("owner-auth-err");
     err.textContent = "";
     input.value = "";
-    modal.hidden = false;
-    requestAnimationFrame(() => input.focus());
+    showModal(modal, input);
   }
 
   function closeOwnerModal() {
-    document.getElementById("owner-modal").hidden = true;
+    hideModal(document.getElementById("owner-modal"));
   }
 
   /* ------------------------------------------------------------------------
@@ -882,7 +938,7 @@
         return;
       }
 
-      if (e.target === document.getElementById("cmd-modal")) {
+      if (e.target.closest("#close-cmd-modal") || e.target === document.getElementById("cmd-modal")) {
         closeCmd();
       }
     });
@@ -892,6 +948,20 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      const modal = document.querySelector(".cmd-backdrop:not([hidden])");
+      if (modal && e.key === "Tab") {
+        const targets = [...modal.querySelectorAll("button, input, [tabindex='0']")].filter((el) => !el.disabled && el.getClientRects().length);
+        const first = targets[0], last = targets[targets.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        return;
+      }
+      const essayRow = e.target.closest(".essay-row");
+      if (!modal && essayRow && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        openEssay(essayRow.dataset.openEssay);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         const modal = document.getElementById("cmd-modal");

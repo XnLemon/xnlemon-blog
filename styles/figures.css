@@ -558,3 +558,17 @@ figure.fig > figcaption {
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep wide diagrams scrollable inside the article's available width. */
+@media (max-width: 540px) {
+  figure.fig { max-width: 100%; padding-inline: 0; }
+  .xwidget, .xwidget-pane, .trace-row > * { min-width: 0; }
+  .xwidget { max-width: 100%; overflow-wrap: anywhere; }
+  .xwidget-btn { min-height: 44px; }
+  .xwidget-pane { padding: 12px; }
+  .trace-row { grid-template-columns: minmax(0, 1fr) minmax(40px, 1fr) 44px; gap: 6px; }
+  .cordis-node, .lifo-item { flex-wrap: wrap; gap: 6px; }
+}
+@media (hover: none) {
+  .xwidget-btn:active { opacity: 0.75; }
+}
