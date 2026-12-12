@@ -167,6 +167,15 @@
   function renderFragments() {
     const listEl = document.getElementById("fragments-list");
     const list = cloudFragments.slice(0, 8);
+    if (!list.length) {
+      listEl.innerHTML = `
+        <div class="exhibit-empty">
+          <span class="exhibit-tag">EMPTY</span>
+          <p class="exhibit-empty-text">暂无碎片 — 留给以后随手记下的一句话。</p>
+        </div>
+      `;
+      return;
+    }
     listEl.innerHTML = list
       .map(
         (f) => `

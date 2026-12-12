@@ -1,28 +1,6 @@
 /* Generated & enriched with PR #3193 figures, interactive widgets, custom excerpts & 28 upgraded SVG figures */
 window.BLOG_DATA = {
-  "fragments": [
-    {
-      "id": "f-nekiro-rpc",
-      "text": "Agent 化以后，很多东西重新演化成了 RPC，只不过调用对象从 Service 变成了 Agent——原来自己做的依旧是 framework，思路清晰中…",
-      "date": "2026.08.05",
-      "tag": "随笔",
-      "essayId": "something-2"
-    },
-    {
-      "id": "f-day3",
-      "text": "通过业务的不同去思考架构和选型的不同，让 AI 追问我、我继续追问它，反而更清楚边界在哪里，也更想把项目落实到真正的生产环境里。",
-      "date": "2026.03.12",
-      "tag": "Daily",
-      "essayId": "day3"
-    },
-    {
-      "id": "f-day1",
-      "text": "从早九到晚八从图书馆回来之后躺在床上的那种充实感很神秘——希望写下的某一些思考、某一些想法能与正在读这行字的你产生共鸣。",
-      "date": "2026.03.10",
-      "tag": "Daily",
-      "essayId": "day1"
-    }
-  ],
+  "fragments": [],
   "essays": [
     {
       "id": "feat-dubbo-go-extension",
