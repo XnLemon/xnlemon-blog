@@ -135,6 +135,9 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			b.mu.RUnlock()
 			sendBytes(w, 200, body)
 			return
+		case "/api/music":
+			b.music(w)
+			return
 		}
 	}
 	if r.Method == "POST" {

@@ -30,6 +30,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	musicDir := os.Getenv("MUSIC_DIR")
+	if musicDir == "" {
+		musicDir = "/var/www/music"
+	}
+	b.musicDir = musicDir
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8095"

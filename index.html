@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>XnLemon's Blog</title>
   <link rel="stylesheet" href="styles/themes.css?v=3">
-  <link rel="stylesheet" href="styles/main.css?v=16">
+  <link rel="stylesheet" href="styles/main.css?v=17">
 </head>
 <body>
   <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
@@ -244,6 +244,63 @@
     </div>
   </footer>
 
+  <!-- Persistent Floating Frosted Music Player (Survives SPA Article Navigation) -->
+  <aside class="music-dock" id="music-player" aria-label="背景音乐播放器">
+    <audio id="music-audio" preload="none" crossorigin="anonymous"></audio>
+
+    <div class="music-panel" id="music-panel" hidden>
+      <div class="music-panel-head">
+        <div class="music-cover" id="music-cover" aria-hidden="true">♪</div>
+        <div class="music-meta">
+          <div class="music-title" id="music-panel-title">音乐盒</div>
+          <div class="music-artist" id="music-panel-artist">等待曲目</div>
+        </div>
+        <button class="music-icon-btn" id="music-refresh-btn" type="button" title="重新扫描服务器歌单" aria-label="刷新歌单">↺</button>
+        <button class="music-icon-btn" id="music-close-btn" type="button" title="收起" aria-label="收起播放器">×</button>
+      </div>
+
+      <div class="music-progress-wrap">
+        <input class="music-seek" id="music-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="播放进度" disabled>
+        <div class="music-times">
+          <span id="music-cur">0:00</span>
+          <span id="music-dur">0:00</span>
+        </div>
+      </div>
+
+      <div class="music-controls">
+        <button class="music-ctrl-btn" id="music-mode-btn" type="button" title="列表循环" aria-label="切换播放模式">↻</button>
+        <button class="music-ctrl-btn" id="music-prev-btn" type="button" title="上一首" aria-label="上一首">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 3h1.8v10H3V3zm2.6 5L13 3.2v9.6L5.6 8z"/></svg>
+        </button>
+        <button class="music-ctrl-btn is-primary" id="music-panel-play-btn" type="button" title="播放 / 暂停" aria-label="播放或暂停">
+          <svg class="icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M4.2 2.8L13.2 8l-9 5.2V2.8z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3.8 2.8h3v10.4h-3V2.8zm5.4 0h3v10.4h-3V2.8z"/></svg>
+        </button>
+        <button class="music-ctrl-btn" id="music-next-btn" type="button" title="下一首" aria-label="下一首">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M11.2 3H13v10h-1.8V3zM3 3.2L10.4 8 3 12.8V3.2z"/></svg>
+        </button>
+        <button class="music-ctrl-btn" id="music-mute-btn" type="button" title="静音切换" aria-label="静音切换">
+          <svg class="icon-vol" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2.5 6H5l3.5-3v10L5 10H2.5V6zm8.3-1.4a4.8 4.8 0 0 1 0 6.8l-.9-.9a3.5 3.5 0 0 0 0-5l.9-.9z"/></svg>
+          <svg class="icon-muted" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M2.5 6H5l3.5-3v10L5 10H2.5V6zm7.7.6L11.7 8l-1.5 1.4.9.9L12.6 9l1.4 1.3.9-.9L13.5 8l1.4-1.4-.9-.9-1.4 1.4-1.5-1.4-.9.9z"/></svg>
+        </button>
+      </div>
+
+      <div class="music-list" id="music-list" role="list"></div>
+    </div>
+
+    <div class="music-pill">
+      <button class="music-play-btn" id="music-toggle-btn" type="button" title="播放 / 暂停音乐" aria-label="播放或暂停音乐">
+        <svg class="icon-play" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M4.4 2.8L13.2 8l-8.8 5.2V2.8z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M3.8 2.8h3v10.4h-3V2.8zm5.4 0h3v10.4h-3V2.8z"/></svg>
+      </button>
+      <button class="music-info-btn" id="music-expand-btn" type="button" aria-expanded="false" aria-controls="music-panel" title="展开歌单">
+        <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="music-pill-title" id="music-pill-title">音乐盒</span>
+        <span class="music-chevron" aria-hidden="true">▴</span>
+      </button>
+    </div>
+  </aside>
+
   <!-- Command Palette Modal (⌘K) -->
   <div class="cmd-backdrop" id="cmd-modal" hidden>
     <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="快捷搜索与指令">
@@ -277,6 +334,6 @@
   </div>
 
   <script defer src="data/content.js?v=7"></script>
-  <script defer id="blog-app" src="app.js?v=16" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
+  <script defer id="blog-app" src="app.js?v=17" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
 </body>
 </html>

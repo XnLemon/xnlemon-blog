@@ -7,10 +7,12 @@
 
   const DATA = window.BLOG_DATA;
   const TOKEN_KEY = "xnlemon_owner_token_v1";
-  const API_BASE = "https://xnlemon.top/api";
+  const MEDIA_ORIGIN = "https://xnlemon.top";
+  const API_BASE = `${MEDIA_ORIGIN}/api`;
   const STATUS_API = `${API_BASE}/status`;
   const FRAGS_API = `${API_BASE}/fragments`;
   const SPARKS_API = `${API_BASE}/sparks`;
+  const MUSIC_API = `${API_BASE}/music`;
   const AUTH_API = `${API_BASE}/auth/verify`;
   const LOGIN_API = `${API_BASE}/auth/login`;
   const LOGOUT_API = `${API_BASE}/auth/logout`;
@@ -622,6 +624,21 @@
       });
     }
 
+    if (musicState.tracks.length > 0) {
+      items.push({
+        label: musicState.playing ? "暂停背景音乐" : "播放背景音乐",
+        meta: "Music",
+        run: () => musicTogglePlay()
+      });
+      if (musicState.tracks.length > 1) {
+        items.push({
+          label: "切换下一首背景音乐",
+          meta: "Music",
+          run: () => musicStep(1)
+        });
+      }
+    }
+
     items.push({
       label: "重播顶部小签名 · XnLemon ♥",
       meta: "Action",
@@ -777,6 +794,309 @@
   }
 
   /* ------------------------------------------------------------------------
+     Persistent Floating Music Player (Auto-scanned from /var/www/music)
+     ------------------------------------------------------------------------ */
+  const musicState = {
+    tracks: [],
+    index: 0,
+    playing: false,
+    mode: "list", // list | one | shuffle
+    seeking: false,
+    loadedUrl: ""
+  };
+
+  function resolveMediaUrl(u) {
+    if (!u) return "";
+    if (/^https?:\/\//i.test(u)) return u;
+    return `${MEDIA_ORIGIN}${u.startsWith("/") ? "" : "/"}${u}`;
+  }
+
+  function formatDuration(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return "0:00";
+    const s = Math.floor(sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, "0")}`;
+  }
+
+  function setMusicPanelOpen(open) {
+    const dock = document.getElementById("music-player");
+    const panel = document.getElementById("music-panel");
+    const btn = document.getElementById("music-expand-btn");
+    if (!dock || !panel || !btn) return;
+    panel.hidden = !open;
+    dock.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function updateMusicModeUI() {
+    const btn = document.getElementById("music-mode-btn");
+    if (!btn) return;
+    const labels = { list: ["↻", "列表循环"], one: ["1", "单曲循环"], shuffle: ["⇄", "随机播放"] };
+    const [glyph, title] = labels[musicState.mode] || labels.list;
+    btn.textContent = glyph;
+    btn.title = title;
+    btn.classList.toggle("is-active", musicState.mode !== "list");
+  }
+
+  function updateMediaSession(track) {
+    if (!("mediaSession" in navigator) || !track) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title || "XnLemon Music",
+        artist: track.artist || "XnLemon's Blog",
+        artwork: track.cover ? [{ src: resolveMediaUrl(track.cover) }] : []
+      });
+    } catch (_) {}
+  }
+
+  function renderMusicUI() {
+    const dock = document.getElementById("music-player");
+    const pillTitle = document.getElementById("music-pill-title");
+    const panelTitle = document.getElementById("music-panel-title");
+    const panelArtist = document.getElementById("music-panel-artist");
+    const coverEl = document.getElementById("music-cover");
+    const listEl = document.getElementById("music-list");
+    const seekEl = document.getElementById("music-seek");
+    if (!dock || !listEl) return;
+
+    dock.classList.toggle("is-playing", musicState.playing);
+
+    if (!musicState.tracks.length) {
+      pillTitle.textContent = "音乐盒";
+      panelTitle.textContent = "歌单还是空的";
+      panelArtist.textContent = "/var/www/music";
+      coverEl.innerHTML = "♪";
+      seekEl.disabled = true;
+      seekEl.value = "0";
+      document.getElementById("music-cur").textContent = "0:00";
+      document.getElementById("music-dur").textContent = "0:00";
+      listEl.innerHTML = `
+        <div class="music-empty-hint">
+          把 <code>.mp3</code> / <code>.m4a</code> / <code>.flac</code> 上传到服务器 <code>/var/www/music/</code>，点右上角 ↺ 刷新即可直接播放。
+        </div>
+      `;
+      return;
+    }
+
+    const track = musicState.tracks[musicState.index] || musicState.tracks[0];
+    pillTitle.textContent = track.title;
+    panelTitle.textContent = track.title;
+    panelArtist.textContent = track.artist || `共 ${musicState.tracks.length} 首`;
+    seekEl.disabled = false;
+    coverEl.innerHTML = track.cover
+      ? `<img src="${escapeHtml(resolveMediaUrl(track.cover))}" alt="" loading="lazy" decoding="async">`
+      : "♪";
+
+    listEl.innerHTML = musicState.tracks
+      .map(
+        (t, idx) => `
+        <button class="music-track-item ${idx === musicState.index ? "is-current" : ""}" type="button" data-music-idx="${idx}" role="listitem">
+          <span class="music-track-name">${idx === musicState.index && musicState.playing ? "♪ " : ""}${escapeHtml(t.title)}</span>
+          ${t.artist ? `<span class="music-track-sub">${escapeHtml(t.artist)}</span>` : ""}
+        </button>
+      `
+      )
+      .join("");
+  }
+
+  function loadAndPlayTrack(idx, autoPlay = true) {
+    const audio = document.getElementById("music-audio");
+    if (!audio || !musicState.tracks.length) return;
+    musicState.index = ((idx % musicState.tracks.length) + musicState.tracks.length) % musicState.tracks.length;
+    const track = musicState.tracks[musicState.index];
+    const url = resolveMediaUrl(track.url);
+    if (musicState.loadedUrl !== url) {
+      musicState.loadedUrl = url;
+      audio.src = url;
+      document.getElementById("music-seek").value = "0";
+      document.getElementById("music-cur").textContent = "0:00";
+      document.getElementById("music-dur").textContent = "0:00";
+    }
+    updateMediaSession(track);
+    if (autoPlay) {
+      audio.play().then(() => {
+        musicState.playing = true;
+        renderMusicUI();
+      }).catch(() => {
+        musicState.playing = false;
+        renderMusicUI();
+      });
+    } else {
+      renderMusicUI();
+    }
+  }
+
+  function musicTogglePlay() {
+    const audio = document.getElementById("music-audio");
+    if (!audio) return;
+    if (!musicState.tracks.length) {
+      setMusicPanelOpen(true);
+      fetchMusicTracks();
+      return;
+    }
+    if (!musicState.loadedUrl) {
+      loadAndPlayTrack(musicState.index, true);
+      return;
+    }
+    if (audio.paused) {
+      audio.play().then(() => {
+        musicState.playing = true;
+        renderMusicUI();
+      }).catch(() => {});
+    } else {
+      audio.pause();
+      musicState.playing = false;
+      renderMusicUI();
+    }
+  }
+
+  function musicStep(delta) {
+    if (!musicState.tracks.length) return;
+    if (musicState.mode === "shuffle" && musicState.tracks.length > 1) {
+      let next = musicState.index;
+      while (next === musicState.index) {
+        next = Math.floor(Math.random() * musicState.tracks.length);
+      }
+      loadAndPlayTrack(next, true);
+      return;
+    }
+    loadAndPlayTrack(musicState.index + delta, true);
+  }
+
+  async function fetchMusicTracks() {
+    try {
+      const res = await fetch(MUSIC_API, { cache: "no-store" });
+      if (!res.ok) return;
+      const body = await res.json();
+      if (Array.isArray(body.tracks)) {
+        const prevId = musicState.tracks[musicState.index]?.id;
+        musicState.tracks = body.tracks;
+        const kept = prevId ? body.tracks.findIndex((t) => t.id === prevId) : -1;
+        musicState.index = kept >= 0 ? kept : 0;
+        renderMusicUI();
+      }
+    } catch (_) {
+      renderMusicUI();
+    }
+  }
+
+  function initMusicPlayer() {
+    const audio = document.getElementById("music-audio");
+    const dock = document.getElementById("music-player");
+    const seek = document.getElementById("music-seek");
+    if (!audio || !dock || !seek) return;
+
+    renderMusicUI();
+    updateMusicModeUI();
+    fetchMusicTracks();
+
+    audio.addEventListener("timeupdate", () => {
+      if (musicState.seeking || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      seek.value = String((audio.currentTime / audio.duration) * 100);
+      document.getElementById("music-cur").textContent = formatDuration(audio.currentTime);
+      document.getElementById("music-dur").textContent = formatDuration(audio.duration);
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      document.getElementById("music-dur").textContent = formatDuration(audio.duration);
+    });
+
+    audio.addEventListener("play", () => {
+      musicState.playing = true;
+      renderMusicUI();
+    });
+
+    audio.addEventListener("pause", () => {
+      musicState.playing = false;
+      renderMusicUI();
+    });
+
+    audio.addEventListener("ended", () => {
+      if (musicState.mode === "one") {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      } else {
+        musicStep(1);
+      }
+    });
+
+    seek.addEventListener("input", () => {
+      musicState.seeking = true;
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        const target = (Number(seek.value) / 100) * audio.duration;
+        document.getElementById("music-cur").textContent = formatDuration(target);
+      }
+    });
+
+    seek.addEventListener("change", () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      }
+      musicState.seeking = false;
+    });
+
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.setActionHandler("play", () => musicTogglePlay());
+        navigator.mediaSession.setActionHandler("pause", () => musicTogglePlay());
+        navigator.mediaSession.setActionHandler("previoustrack", () => musicStep(-1));
+        navigator.mediaSession.setActionHandler("nexttrack", () => musicStep(1));
+      } catch (_) {}
+    }
+
+    dock.addEventListener("click", (e) => {
+      if (e.target.closest("#music-toggle-btn") || e.target.closest("#music-panel-play-btn")) {
+        musicTogglePlay();
+        return;
+      }
+      if (e.target.closest("#music-expand-btn")) {
+        const panel = document.getElementById("music-panel");
+        setMusicPanelOpen(panel.hidden);
+        return;
+      }
+      if (e.target.closest("#music-close-btn")) {
+        setMusicPanelOpen(false);
+        return;
+      }
+      if (e.target.closest("#music-prev-btn")) {
+        musicStep(-1);
+        return;
+      }
+      if (e.target.closest("#music-next-btn")) {
+        musicStep(1);
+        return;
+      }
+      if (e.target.closest("#music-mode-btn")) {
+        const order = ["list", "one", "shuffle"];
+        musicState.mode = order[(order.indexOf(musicState.mode) + 1) % order.length];
+        updateMusicModeUI();
+        return;
+      }
+      if (e.target.closest("#music-mute-btn")) {
+        audio.muted = !audio.muted;
+        dock.classList.toggle("is-muted", audio.muted);
+        return;
+      }
+      if (e.target.closest("#music-refresh-btn")) {
+        fetchMusicTracks();
+        return;
+      }
+      const item = e.target.closest("[data-music-idx]");
+      if (item) {
+        loadAndPlayTrack(Number(item.dataset.musicIdx), true);
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      const panel = document.getElementById("music-panel");
+      if (panel && !panel.hidden && !dock.contains(e.target)) {
+        setMusicPanelOpen(false);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Boot & Events
      ------------------------------------------------------------------------ */
   function init() {
@@ -788,6 +1108,7 @@
     fetchLiveStatus();
     fetchCloudFragments();
     fetchSparks();
+    initMusicPlayer();
     setInterval(() => {
       if (!document.hidden) fetchLiveStatus();
     }, 30000);
@@ -981,10 +1302,13 @@
       } else if (e.key === "Escape") {
         const ownerModal = document.getElementById("owner-modal");
         const cmdModal = document.getElementById("cmd-modal");
+        const musicPanel = document.getElementById("music-panel");
         if (!ownerModal.hidden) {
           closeOwnerModal();
         } else if (!cmdModal.hidden) {
           closeCmd();
+        } else if (musicPanel && !musicPanel.hidden) {
+          setMusicPanelOpen(false);
         } else if (currentEssayId) {
           closeReader();
         }

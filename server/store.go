@@ -25,6 +25,7 @@ type backend struct {
 	mu                       sync.RWMutex
 	flushMu                  sync.Mutex
 	dir, token, passwordHash string
+	musicDir                 string
 	state                    map[string]any
 	fragments                []map[string]any
 	sparks                   map[string]any
@@ -32,6 +33,8 @@ type backend struct {
 	attempts                 attempts
 	sparkRate                map[string]float64
 	fragmentJSON, sparkJSON  []byte
+	musicJSON                []byte
+	musicCachedAt            time.Time
 	dirty                    map[string]bool
 	now                      func() time.Time
 	sleep                    func(time.Duration)
