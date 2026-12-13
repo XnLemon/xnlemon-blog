@@ -40,6 +40,7 @@ func TestMusicEndpointAutoScanAndPlaylist(t *testing.T) {
 	for _, name := range []string{
 		"01 - Ave Mujica - KiLLKiSS.mp3",
 		"01 - Ave Mujica - KiLLKiSS.jpg",
+		"01 - Ave Mujica - KiLLKiSS.lrc",
 		"夜曲.flac",
 		".hidden.mp3",
 		"README.txt",
@@ -57,8 +58,8 @@ func TestMusicEndpointAutoScanAndPlaylist(t *testing.T) {
 	if tracks[0].Artist != "Ave Mujica" || tracks[0].Title != "KiLLKiSS" {
 		t.Fatalf("unexpected parsed metadata: %+v", tracks[0])
 	}
-	if tracks[0].Cover == "" {
-		t.Fatalf("expected cover to match matching .jpg")
+	if tracks[0].Cover == "" || tracks[0].Lyrics == "" {
+		t.Fatalf("expected cover and lyrics to match: %+v", tracks[0])
 	}
 	if tracks[1].Title != "夜曲" || tracks[1].Artist != "" {
 		t.Fatalf("unexpected second track: %+v", tracks[1])

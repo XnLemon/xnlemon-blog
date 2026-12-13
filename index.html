@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>XnLemon's Blog</title>
   <link rel="stylesheet" href="styles/themes.css?v=3">
-  <link rel="stylesheet" href="styles/main.css?v=19">
+  <link rel="stylesheet" href="styles/main.css?v=22">
 </head>
 <body>
   <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
@@ -259,6 +259,11 @@
         <button class="music-icon-btn" id="music-close-btn" type="button" title="收起" aria-label="收起播放器">×</button>
       </div>
 
+      <div class="music-lyrics" id="music-lyrics" hidden aria-live="off">
+        <div class="music-lyric-cur" id="music-lyric-cur"></div>
+        <div class="music-lyric-next" id="music-lyric-next"></div>
+      </div>
+
       <div class="music-progress-wrap">
         <input class="music-seek" id="music-seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="播放进度" disabled>
         <div class="music-times">
@@ -299,7 +304,7 @@
       <button class="music-info-btn" id="music-expand-btn" type="button" aria-expanded="false" aria-controls="music-panel" title="展开歌单">
         <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="music-pill-title" id="music-pill-title">音乐盒</span>
-        <span class="music-chevron" aria-hidden="true">▴</span>
+        <span class="music-chevron" aria-hidden="true">▾</span>
       </button>
     </div>
   </aside>
@@ -337,6 +342,6 @@
   </div>
 
   <script defer src="data/content.js?v=7"></script>
-  <script defer id="blog-app" src="app.js?v=19" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
+  <script defer id="blog-app" src="app.js?v=21" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
 </body>
 </html>

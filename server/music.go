@@ -17,6 +17,7 @@ type musicTrack struct {
 	Artist string `json:"artist,omitempty"`
 	URL    string `json:"url"`
 	Cover  string `json:"cover,omitempty"`
+	Lyrics string `json:"lyrics,omitempty"`
 }
 
 type playlistEntry struct {
@@ -24,6 +25,7 @@ type playlistEntry struct {
 	Title  string `json:"title"`
 	Artist string `json:"artist"`
 	Cover  string `json:"cover"`
+	Lyrics string `json:"lyrics"`
 }
 
 var audioExts = map[string]bool{
@@ -99,6 +101,16 @@ func scanMusicDir(dir string) []musicTrack {
 		return ""
 	}
 
+	findLyrics := func(audioName string) string {
+		stem := strings.TrimSuffix(audioName, filepath.Ext(audioName))
+		for _, ext := range []string{".lrc", ".LRC"} {
+			if files[stem+ext] {
+				return "/music/" + url.PathEscape(stem+ext)
+			}
+		}
+		return ""
+	}
+
 	// Optional playlist.json overrides order and display metadata
 	if raw, err := os.ReadFile(filepath.Join(dir, "playlist.json")); err == nil {
 		var custom []playlistEntry
@@ -120,12 +132,17 @@ func scanMusicDir(dir string) []musicTrack {
 				if c := filepath.Base(strings.TrimSpace(item.Cover)); c != "" && c != "." && files[c] {
 					cover = "/music/" + url.PathEscape(c)
 				}
+				lyrics := findLyrics(name)
+				if l := filepath.Base(strings.TrimSpace(item.Lyrics)); l != "" && l != "." && files[l] {
+					lyrics = "/music/" + url.PathEscape(l)
+				}
 				tracks = append(tracks, musicTrack{
 					ID:     name,
 					Title:  title,
 					Artist: artist,
 					URL:    "/music/" + url.PathEscape(name),
 					Cover:  cover,
+					Lyrics: lyrics,
 				})
 			}
 			return tracks
@@ -145,6 +162,7 @@ func scanMusicDir(dir string) []musicTrack {
 			Artist: artist,
 			URL:    "/music/" + url.PathEscape(name),
 			Cover:  findCover(name),
+			Lyrics: findLyrics(name),
 		})
 	}
 	return tracks

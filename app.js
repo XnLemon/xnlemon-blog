@@ -802,8 +802,110 @@
     playing: false,
     mode: "list", // list | one | shuffle
     seeking: false,
-    loadedUrl: ""
+    loadedUrl: "",
+    lyrics: [],
+    lyricIdx: -2,
+    lyricsForUrl: "",
+    lyricCache: new Map()
   };
+
+  function parseLrc(raw) {
+    const map = new Map();
+    const tagRe = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+    for (const line of String(raw || "").split(/\r?\n/)) {
+      const times = [];
+      let m;
+      tagRe.lastIndex = 0;
+      while ((m = tagRe.exec(line)) !== null) {
+        const min = Number(m[1]);
+        const sec = Number(m[2]);
+        const frac = m[3] ? Number(m[3].padEnd(3, "0")) / 1000 : 0;
+        times.push(min * 60 + sec + frac);
+      }
+      if (!times.length) continue;
+      const text = line.replace(tagRe, "").trim();
+      if (!text) continue;
+      for (const t of times) {
+        const key = Math.round(t * 100);
+        const prev = map.get(key);
+        map.set(key, prev ? { time: prev.time, text: `${prev.text}\n${text}` } : { time: t, text });
+      }
+    }
+    return [...map.values()].sort((a, b) => a.time - b.time);
+  }
+
+  function renderLyricsLine(sec) {
+    const box = document.getElementById("music-lyrics");
+    const curEl = document.getElementById("music-lyric-cur");
+    const nextEl = document.getElementById("music-lyric-next");
+    if (!box || !curEl || !nextEl) return;
+
+    const lines = musicState.lyrics;
+    if (!lines.length) {
+      box.hidden = true;
+      musicState.lyricIdx = -2;
+      return;
+    }
+    box.hidden = false;
+
+    const t = (Number.isFinite(sec) ? sec : 0) + 0.15;
+    let idx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].time <= t) idx = i;
+      else break;
+    }
+    if (idx === musicState.lyricIdx) return;
+    musicState.lyricIdx = idx;
+
+    const cur = idx >= 0 ? lines[idx].text : "♪";
+    const next = idx + 1 < lines.length ? lines[idx + 1].text : "";
+    curEl.textContent = cur;
+    nextEl.textContent = next;
+  }
+
+  async function loadTrackLyrics(track) {
+    const box = document.getElementById("music-lyrics");
+    if (!track || !track.lyrics) {
+      musicState.lyrics = [];
+      musicState.lyricIdx = -2;
+      musicState.lyricsForUrl = "";
+      if (box) box.hidden = true;
+      return;
+    }
+    const url = resolveMediaUrl(track.lyrics);
+    if (musicState.lyricsForUrl === url && musicState.lyrics.length) {
+      const audio = document.getElementById("music-audio");
+      renderLyricsLine(audio ? audio.currentTime : 0);
+      return;
+    }
+    musicState.lyricsForUrl = url;
+    musicState.lyricIdx = -2;
+
+    if (musicState.lyricCache.has(url)) {
+      musicState.lyrics = musicState.lyricCache.get(url);
+      const audio = document.getElementById("music-audio");
+      renderLyricsLine(audio ? audio.currentTime : 0);
+      return;
+    }
+
+    try {
+      const res = await fetch(url, { cache: "force-cache" });
+      if (!res.ok) throw new Error("lrc fetch failed");
+      const parsed = parseLrc(await res.text());
+      musicState.lyricCache.set(url, parsed);
+      if (musicState.lyricsForUrl === url) {
+        musicState.lyrics = parsed;
+        musicState.lyricIdx = -2;
+        const audio = document.getElementById("music-audio");
+        renderLyricsLine(audio ? audio.currentTime : 0);
+      }
+    } catch (_) {
+      if (musicState.lyricsForUrl === url) {
+        musicState.lyrics = [];
+        if (box) box.hidden = true;
+      }
+    }
+  }
 
   function resolveMediaUrl(u) {
     if (!u) return "";
@@ -891,12 +993,19 @@
       .map(
         (t, idx) => `
         <button class="music-track-item ${idx === musicState.index ? "is-current" : ""}" type="button" data-music-idx="${idx}" role="listitem">
-          <span class="music-track-name">${idx === musicState.index && musicState.playing ? "♪ " : ""}${escapeHtml(t.title)}</span>
-          ${t.artist ? `<span class="music-track-sub">${escapeHtml(t.artist)}</span>` : ""}
+          <span class="music-track-idx">${idx === musicState.index && musicState.playing ? "♪" : String(idx + 1).padStart(2, "0")}</span>
+          <span class="music-track-name">${escapeHtml(t.title)}</span>
+          <span class="music-track-sub">${escapeHtml(t.artist || "")}</span>
         </button>
       `
       )
       .join("");
+
+    const activeRow = listEl.querySelector(".music-track-item.is-current");
+    const panel = document.getElementById("music-panel");
+    if (activeRow && panel && !panel.hidden) {
+      activeRow.scrollIntoView({ block: "nearest" });
+    }
   }
 
   function loadAndPlayTrack(idx, autoPlay = true) {
@@ -913,6 +1022,7 @@
       document.getElementById("music-dur").textContent = "0:00";
     }
     updateMediaSession(track);
+    loadTrackLyrics(track);
     if (autoPlay) {
       audio.play().then(() => {
         musicState.playing = true;
@@ -974,6 +1084,7 @@
         const kept = prevId ? body.tracks.findIndex((t) => t.id === prevId) : -1;
         musicState.index = kept >= 0 ? kept : 0;
         renderMusicUI();
+        if (body.tracks.length) loadTrackLyrics(body.tracks[musicState.index]);
       }
     } catch (_) {
       renderMusicUI();
@@ -1022,6 +1133,7 @@
       seek.value = String((audio.currentTime / audio.duration) * 100);
       document.getElementById("music-cur").textContent = formatDuration(audio.currentTime);
       document.getElementById("music-dur").textContent = formatDuration(audio.duration);
+      renderLyricsLine(audio.currentTime);
     });
 
     audio.addEventListener("loadedmetadata", () => {
@@ -1058,6 +1170,7 @@
     seek.addEventListener("change", () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+        renderLyricsLine(audio.currentTime);
       }
       musicState.seeking = false;
     });
