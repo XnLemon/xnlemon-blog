@@ -1797,14 +1797,11 @@ main {
 }
 
 .music-dock .icon-pause,
-.music-dock.is-playing .icon-play,
-.music-dock .icon-muted,
-.music-dock.is-muted .icon-vol {
+.music-dock.is-playing .icon-play {
   display: none;
 }
 
-.music-dock.is-playing .icon-pause,
-.music-dock.is-muted .icon-muted {
+.music-dock.is-playing .icon-pause {
   display: block;
 }
 
@@ -2016,9 +2013,35 @@ main {
 .music-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 14px;
   padding: 2px 6px 10px;
+}
+
+.music-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 10px;
   border-bottom: 1px solid var(--hairline);
+}
+
+.music-vol-icon {
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.music-vol-slider {
+  flex: 1;
+}
+
+.music-vol-pct {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  min-width: 30px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .music-ctrl-btn {

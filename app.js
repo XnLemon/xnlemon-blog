@@ -984,7 +984,34 @@
     const audio = document.getElementById("music-audio");
     const dock = document.getElementById("music-player");
     const seek = document.getElementById("music-seek");
+    const volSlider = document.getElementById("music-volume");
+    const volPct = document.getElementById("music-vol-pct");
     if (!audio || !dock || !seek) return;
+
+    const VOL_KEY = "xnlemon_music_vol_v1";
+    const applyVolume = (val) => {
+      const v = Math.min(1, Math.max(0, Number.isFinite(val) ? val : 0.7));
+      audio.volume = v;
+      audio.muted = v === 0;
+      if (volSlider) volSlider.value = String(v);
+      if (volPct) volPct.textContent = `${Math.round(v * 100)}%`;
+    };
+    let savedVol = 0.7;
+    try {
+      const raw = localStorage.getItem(VOL_KEY);
+      if (raw !== null && raw !== "") savedVol = Number(raw);
+    } catch (_) {}
+    applyVolume(savedVol);
+
+    if (volSlider) {
+      volSlider.addEventListener("input", () => {
+        const v = Number(volSlider.value);
+        applyVolume(v);
+        try {
+          localStorage.setItem(VOL_KEY, String(v));
+        } catch (_) {}
+      });
+    }
 
     renderMusicUI();
     updateMusicModeUI();
@@ -1070,11 +1097,6 @@
         const order = ["list", "one", "shuffle"];
         musicState.mode = order[(order.indexOf(musicState.mode) + 1) % order.length];
         updateMusicModeUI();
-        return;
-      }
-      if (e.target.closest("#music-mute-btn")) {
-        audio.muted = !audio.muted;
-        dock.classList.toggle("is-muted", audio.muted);
         return;
       }
       if (e.target.closest("#music-refresh-btn")) {
