@@ -41,6 +41,7 @@ jobs:
           rsync -az --delete \
             -e "ssh -i ~/.ssh/deploy_key -p $DEPLOY_PORT" \
             --include='/index.html' \
+            --include='/favicon.ico' \
             --include='/app.js' \
             --include='/styles/***' \
             --include='/data/***' \
