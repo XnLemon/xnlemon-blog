@@ -864,20 +864,19 @@
 
     if (!musicState.tracks.length) {
       pillTitle.textContent = "音乐盒";
-      panelTitle.textContent = "歌单还是空的";
-      panelArtist.textContent = "/var/www/music";
+      panelTitle.textContent = "音乐盒";
+      panelArtist.textContent = "";
       coverEl.innerHTML = "♪";
       seekEl.disabled = true;
       seekEl.value = "0";
       document.getElementById("music-cur").textContent = "0:00";
       document.getElementById("music-dur").textContent = "0:00";
-      listEl.innerHTML = `
-        <div class="music-empty-hint">
-          把 <code>.mp3</code> / <code>.m4a</code> / <code>.flac</code> 上传到服务器 <code>/var/www/music/</code>，点右上角 ↺ 刷新即可直接播放。
-        </div>
-      `;
+      listEl.innerHTML = "";
+      listEl.hidden = true;
       return;
     }
+
+    listEl.hidden = false;
 
     const track = musicState.tracks[musicState.index] || musicState.tracks[0];
     pillTitle.textContent = track.title;
