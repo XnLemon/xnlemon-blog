@@ -366,6 +366,62 @@
       .join("");
   }
 
+  const GISCUS_CONFIG = {
+    repo: "XnLemon/xnlemon-blog",
+    repoId: "R_kgDOWRFRIw",
+    category: "Announcements",
+    categoryId: "DIC_kwDOWRFRI84DNXa_",
+    theme: "https://xnlemon.top/styles/giscus.css?v=1",
+    lang: "zh-CN"
+  };
+
+  let currentGiscusTerm = "";
+
+  function mountComments(term) {
+    const section = document.getElementById("article-comments");
+    const mount = document.getElementById("giscus-mount");
+    if (!section || !mount) return;
+    section.hidden = false;
+    if (currentGiscusTerm === term && mount.querySelector("iframe.giscus-frame")) {
+      return;
+    }
+    currentGiscusTerm = term;
+
+    const iframe = mount.querySelector("iframe.giscus-frame");
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { term } } },
+        "https://giscus.app"
+      );
+      return;
+    }
+
+    mount.innerHTML = "";
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.dataset.repo = GISCUS_CONFIG.repo;
+    script.dataset.repoId = GISCUS_CONFIG.repoId;
+    script.dataset.category = GISCUS_CONFIG.category;
+    script.dataset.categoryId = GISCUS_CONFIG.categoryId;
+    script.dataset.mapping = "specific";
+    script.dataset.term = term;
+    script.dataset.strict = "1";
+    script.dataset.reactionsEnabled = "1";
+    script.dataset.emitMetadata = "0";
+    script.dataset.inputPosition = "top";
+    script.dataset.theme = GISCUS_CONFIG.theme;
+    script.dataset.lang = GISCUS_CONFIG.lang;
+    script.dataset.loading = "lazy";
+    mount.appendChild(script);
+  }
+
+  function hideComments() {
+    const section = document.getElementById("article-comments");
+    if (section) section.hidden = true;
+  }
+
   function triggerReaderReveal() {
     const reader = document.getElementById("reader-view");
     if (!reader) return;
@@ -435,6 +491,7 @@
     nextBtn.dataset.openEssay = nextEssay.id;
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    mountComments(`post/${essayId}`);
     triggerReaderReveal();
     startReadProgress();
   }
@@ -463,12 +520,14 @@
     document.getElementById("reader-next-btn").hidden = true;
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    hideComments();
     triggerReaderReveal();
     startReadProgress();
   }
 
   function closeReader(scrollToAnchor, pushHash = true) {
     stopReadProgress();
+    hideComments();
     currentEssayId = null;
     document.title = "XnLemon's Blog";
     if (pushHash && (location.hash.startsWith("#post/") || location.hash === "#about" || location.pathname !== "/")) {

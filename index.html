@@ -10,7 +10,7 @@
   <link rel="shortcut icon" href="assets/img/favicon-32.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png?v=3">
   <link rel="stylesheet" href="styles/themes.css?v=3">
-  <link rel="stylesheet" href="styles/main.css?v=23">
+  <link rel="stylesheet" href="styles/main.css?v=24">
 </head>
 <body>
   <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
@@ -233,6 +233,14 @@
             </button>
             <button class="flat-text-btn" id="reader-next-btn" type="button"></button>
           </div>
+
+          <section class="article-comments" id="article-comments" hidden aria-label="文章评论区">
+            <div class="comments-head">
+              <span class="comments-title">评论与讨论</span>
+              <span class="comments-sub">登录 GitHub 即可留言与互动</span>
+            </div>
+            <div class="giscus-mount" id="giscus-mount"></div>
+          </section>
         </article>
 
         <aside class="reader-toc">
@@ -346,6 +354,6 @@
   </div>
 
   <script defer src="data/content.js?v=7"></script>
-  <script defer id="blog-app" src="app.js?v=22" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
+  <script defer id="blog-app" src="app.js?v=23" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
 </body>
 </html>

@@ -1,0 +1,104 @@
+/* ==========================================================================
+   XnLemon Blog — Custom Frosted Glass Gray Theme for Giscus Comments
+   ========================================================================== */
+
+main {
+  --color-prettylights-syntax-comment: #6c727f;
+  --color-prettylights-syntax-constant: #2c5b8c;
+  --color-prettylights-syntax-entity: #73489c;
+  --color-prettylights-syntax-storage-modifier-import: #15171c;
+  --color-prettylights-syntax-entity-tag: #2d6d4d;
+  --color-prettylights-syntax-keyword: #b84238;
+  --color-prettylights-syntax-string: #2c5678;
+  --color-prettylights-syntax-variable: #9c4d28;
+  --color-prettylights-syntax-markup-heading: #2c5b8c;
+  --color-prettylights-syntax-markup-bold: #15171c;
+  --color-prettylights-syntax-markup-italic: #15171c;
+
+  --color-btn-text: #15171c;
+  --color-btn-bg: rgba(242, 244, 248, 0.62);
+  --color-btn-border: rgba(20, 23, 29, 0.14);
+  --color-btn-shadow: none;
+  --color-btn-inset-shadow: none;
+  --color-btn-hover-bg: rgba(255, 255, 255, 0.78);
+  --color-btn-hover-border: rgba(20, 23, 29, 0.22);
+  --color-btn-active-bg: rgba(255, 255, 255, 0.9);
+  --color-btn-active-border: rgba(20, 23, 29, 0.28);
+  --color-btn-selected-bg: rgba(255, 255, 255, 0.8);
+
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #15171c;
+  --color-btn-primary-border: #15171c;
+  --color-btn-primary-shadow: none;
+  --color-btn-primary-inset-shadow: none;
+  --color-btn-primary-hover-bg: #b85c38;
+  --color-btn-primary-hover-border: #b85c38;
+  --color-btn-primary-selected-bg: #9f4d2d;
+  --color-btn-primary-disabled-text: rgba(255, 255, 255, 0.65);
+  --color-btn-primary-disabled-bg: rgba(21, 23, 28, 0.42);
+  --color-btn-primary-disabled-border: transparent;
+
+  --color-action-list-item-default-hover-bg: rgba(255, 255, 255, 0.45);
+  --color-segmented-control-bg: rgba(20, 23, 29, 0.06);
+  --color-segmented-control-button-bg: rgba(255, 255, 255, 0.72);
+  --color-segmented-control-button-selected-border: rgba(20, 23, 29, 0.16);
+
+  --color-fg-default: #15171c;
+  --color-fg-muted: #4b505c;
+  --color-fg-subtle: #666c78;
+
+  --color-canvas-default: transparent;
+  --color-canvas-overlay: rgba(235, 238, 243, 0.96);
+  --color-canvas-inset: rgba(244, 246, 249, 0.56);
+  --color-canvas-subtle: rgba(236, 239, 244, 0.48);
+
+  --color-border-default: rgba(20, 23, 29, 0.13);
+  --color-border-muted: rgba(20, 23, 29, 0.09);
+  --color-neutral-muted: rgba(20, 23, 29, 0.09);
+
+  --color-accent-fg: #b85c38;
+  --color-accent-emphasis: #b85c38;
+  --color-accent-muted: rgba(184, 92, 56, 0.35);
+  --color-accent-subtle: rgba(184, 92, 56, 0.12);
+
+  --color-success-fg: #2f6f4f;
+  --color-attention-fg: #9a601f;
+  --color-attention-muted: rgba(154, 96, 31, 0.35);
+  --color-attention-subtle: rgba(236, 198, 128, 0.25);
+  --color-danger-fg: #b84238;
+  --color-danger-muted: rgba(184, 66, 56, 0.35);
+  --color-danger-subtle: rgba(184, 66, 56, 0.12);
+
+  --color-primer-shadow-inset: none;
+  --color-scale-gray-1: rgba(235, 238, 243, 0.6);
+  --color-scale-blue-1: rgba(184, 92, 56, 0.14);
+
+  --color-social-reaction-bg-hover: rgba(255, 255, 255, 0.65);
+  --color-social-reaction-bg-reacted-hover: rgba(184, 92, 56, 0.18);
+}
+
+main .gsc-main {
+  font-family: "Nunito", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+
+main .gsc-comment-box,
+main .gsc-comment > .color-bg-primary,
+main .gsc-reply-box {
+  background-color: rgba(242, 244, 248, 0.52) !important;
+  border-color: rgba(20, 23, 29, 0.13) !important;
+  border-radius: 12px !important;
+}
+
+main .gsc-comment-box-textarea {
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  border-radius: 8px !important;
+}
+
+main .gsc-comment-box-textarea:focus {
+  border-color: #b85c38 !important;
+  box-shadow: 0 0 0 2px rgba(184, 92, 56, 0.16) !important;
+}
+
+main .gsc-pagination-loader {
+  background-color: transparent;
+}
