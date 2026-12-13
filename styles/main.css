@@ -335,11 +335,70 @@ main {
   padding: 0 28px;
 }
 
+#home-view {
+  position: relative;
+}
+
+#home-view > section {
+  position: relative;
+  z-index: 1;
+}
+
+/* Top-Half Blurred Illustration Mask (pre-blurred JPEG, zero runtime blur cost) */
+.home-hero-mask {
+  position: absolute;
+  top: calc(-72px - env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  height: 560px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout paint style;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.84) 46%,
+    rgba(0, 0, 0, 0.34) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.84) 46%,
+    rgba(0, 0, 0, 0.34) 76%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.home-hero-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(202, 206, 213, 0.08) 0%,
+    rgba(190, 195, 203, 0.24) 60%,
+    rgba(190, 195, 203, 0.78) 100%
+  );
+}
+
+.home-hero-mask-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  opacity: 0.86;
+  display: block;
+  transform: scale(1.03);
+}
+
 /* --------------------------------------------------------------------------
    TOP PERSONAL INTRO — Flat, Quiet, Direct
    -------------------------------------------------------------------------- */
 .intro-section {
   padding: 58px 0 32px;
+  text-shadow: 0 1px 12px rgba(226, 230, 236, 0.88), 0 0 2px rgba(235, 238, 244, 0.72);
 }
 
 .intro-identity {
@@ -1574,6 +1633,105 @@ main {
 
   .cmd-backdrop { background: rgba(20, 23, 30, 0.6); }
   .cmd-dialog { background: rgb(235, 238, 243); }
+
+  .home-hero-mask {
+    height: 460px;
+  }
+
+  .home-hero-mask-img {
+    object-position: 54% 24%;
+    opacity: 0.78;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   GPU-Composited Typography Entrance (opacity + translate3d only, zero reflow)
+   -------------------------------------------------------------------------- */
+@keyframes textRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes veilFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.home-hero-mask {
+  animation: veilFadeIn 0.65s var(--ease-out) backwards;
+}
+
+.intro-name-row {
+  animation: textRise 0.52s var(--ease-out) 0.04s backwards;
+}
+
+.intro-status {
+  animation: textRise 0.52s var(--ease-out) 0.10s backwards;
+}
+
+.intro-meta-strip {
+  animation: textRise 0.54s var(--ease-out) 0.16s backwards;
+}
+
+#fragments .section-bar,
+#fragments .fragments-list {
+  animation: textRise 0.52s var(--ease-out) 0.21s backwards;
+}
+
+#journal .section-bar {
+  animation: textRise 0.52s var(--ease-out) 0.25s backwards;
+}
+
+.essay-list {
+  --list-delay: 0.24s;
+}
+
+/* Stagger only the first 6 visible rows; offscreen rows stay instant & keep content-visibility */
+.essay-list .essay-row:nth-child(1) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.00s) backwards; }
+.essay-list .essay-row:nth-child(2) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.04s) backwards; }
+.essay-list .essay-row:nth-child(3) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.08s) backwards; }
+.essay-list .essay-row:nth-child(4) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.12s) backwards; }
+.essay-list .essay-row:nth-child(5) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.16s) backwards; }
+.essay-list .essay-row:nth-child(6) { animation: textRise 0.44s var(--ease-out) calc(var(--list-delay) + 0.20s) backwards; }
+
+#reader-view.is-revealing .article-meta-top {
+  animation: textRise 0.40s var(--ease-out) 0.02s backwards;
+}
+
+#reader-view.is-revealing .article-title {
+  animation: textRise 0.46s var(--ease-out) 0.06s backwards;
+}
+
+#reader-view.is-revealing #reader-feature,
+#reader-view.is-revealing .article-body {
+  animation: textRise 0.48s var(--ease-out) 0.11s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-mask,
+  .intro-name-row,
+  .intro-status,
+  .intro-meta-strip,
+  #fragments .section-bar,
+  #fragments .fragments-list,
+  #journal .section-bar,
+  .essay-list .essay-row,
+  #reader-view.is-revealing .article-meta-top,
+  #reader-view.is-revealing .article-title,
+  #reader-view.is-revealing #reader-feature,
+  #reader-view.is-revealing .article-body {
+    animation: none !important;
+  }
 }
 
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {

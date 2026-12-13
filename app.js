@@ -364,6 +364,14 @@
       .join("");
   }
 
+  function triggerReaderReveal() {
+    const reader = document.getElementById("reader-view");
+    if (!reader) return;
+    reader.classList.remove("is-revealing");
+    void reader.offsetWidth;
+    reader.classList.add("is-revealing");
+  }
+
   /* ------------------------------------------------------------------------
      Article & About Reader Navigation (with #post/<slug> & #about routing)
      ------------------------------------------------------------------------ */
@@ -425,6 +433,7 @@
     nextBtn.dataset.openEssay = nextEssay.id;
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    triggerReaderReveal();
     startReadProgress();
   }
 
@@ -452,6 +461,7 @@
     document.getElementById("reader-next-btn").hidden = true;
 
     window.scrollTo({ top: 0, behavior: "instant" });
+    triggerReaderReveal();
     startReadProgress();
   }
 
@@ -833,6 +843,8 @@
       const catBtn = e.target.closest("[data-category]");
       if (catBtn) {
         currentCategory = catBtn.dataset.category;
+        const essayList = document.getElementById("essay-list");
+        if (essayList) essayList.style.setProperty("--list-delay", "0s");
         renderEssayFilters();
         renderEssays();
         return;

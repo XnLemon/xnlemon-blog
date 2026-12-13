@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>XnLemon's Blog</title>
   <link rel="stylesheet" href="styles/themes.css?v=3">
-  <link rel="stylesheet" href="styles/main.css?v=12">
+  <link rel="stylesheet" href="styles/main.css?v=16">
 </head>
 <body>
   <!-- Shared SVG Arrowhead Definitions for Technical HTML Figures -->
@@ -87,6 +87,11 @@
          HOME VIEW — Pure Flat Editorial Layout (Zero Cards)
          ==================================================================== -->
     <div id="home-view">
+      <!-- Top-Half Blurred Illustration Veil (pre-blurred asset, zero runtime GPU blur) -->
+      <div class="home-hero-mask" aria-hidden="true">
+        <img class="home-hero-mask-img" src="assets/img/hero-mask.jpg?v=3" alt="" width="1024" height="498" fetchpriority="high" decoding="async">
+      </div>
+
       <!-- TOP PERSONAL INTRO -->
       <section class="intro-section">
         <div class="measure">
@@ -272,6 +277,6 @@
   </div>
 
   <script defer src="data/content.js?v=7"></script>
-  <script defer id="blog-app" src="app.js?v=15" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
+  <script defer id="blog-app" src="app.js?v=16" data-widgets-src="widgets/registry.js?v=4" data-figures-css="styles/figures.css?v=5"></script>
 </body>
 </html>
