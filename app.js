@@ -1444,6 +1444,17 @@
         return;
       }
 
+      const tocLink = e.target.closest("#reader-toc-list a[href^='#']");
+      if (tocLink) {
+        // Keep the article route in the hash. Some heading IDs are already percent-encoded.
+        e.preventDefault();
+        const heading = document.getElementById(tocLink.getAttribute("href").slice(1));
+        if (heading && document.getElementById("reader-body").contains(heading)) {
+          heading.scrollIntoView();
+        }
+        return;
+      }
+
       const navAnchor = e.target.closest("[data-nav-section]");
       if (navAnchor) {
         e.preventDefault();
