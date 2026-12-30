@@ -47,6 +47,7 @@ jobs:
             --include='/data/***' \
             --include='/widgets/***' \
             --include='/assets/***' \
+            --include='/2026/***' \
             --exclude='*' \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
