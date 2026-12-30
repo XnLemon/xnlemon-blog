@@ -153,11 +153,11 @@ button {
    -------------------------------------------------------------------------- */
 .site-nav-wrap {
   position: sticky;
-  top: calc(18px + env(safe-area-inset-top, 0px));
+  top: 0;
   z-index: 60;
   display: flex;
   justify-content: center;
-  padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+  padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 
@@ -2389,8 +2389,8 @@ body.modal-open { overflow: hidden; }
 
 @media (max-width: 540px) {
   .site-nav-wrap {
-    top: calc(10px + env(safe-area-inset-top, 0px));
-    padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
+    top: 0;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
   }
   .site-nav { width: 100%; max-width: 420px; height: 54px; padding: 0 6px; gap: 4px; }
   .brand-sig-btn { flex: 1; min-width: 60px; min-height: 44px; padding: 0; justify-content: center; }
@@ -2441,7 +2441,7 @@ body.modal-open { overflow: hidden; }
   .essay-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; }
   .essay-thumb { grid-column: 2; grid-row: 2; width: 84px; height: 84px; margin: 2px 0 0; }
   .exhibit-empty { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .reader-shell { padding: 36px max(20px, env(safe-area-inset-right, 0px)) 56px max(20px, env(safe-area-inset-left, 0px)); gap: 0; }
+  .reader-shell { padding: 24px max(20px, env(safe-area-inset-right, 0px)) 56px max(20px, env(safe-area-inset-left, 0px)); gap: 0; }
   .reader-back { display: inline-flex; align-items: center; margin-bottom: 20px; }
   .article-meta-top { flex-wrap: wrap; gap: 4px 8px; font-size: 11.5px; }
   .article-title { font-size: clamp(26px, 6.5vw, 28px); line-height: 1.35; }
