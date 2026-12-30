@@ -946,14 +946,22 @@ figure.fig > figcaption {
   color: var(--ink-2);
 }
 
-.mutuals-mobile-grid {
+.mutuals-divider {
+  height: 1px;
+  margin: 4px 48px;
+  background: var(--hairline);
+}
+
+.mutuals-mobile-grid,
+.mutuals-mobile-divider {
   display: none;
 }
 
 @media (max-width: 720px) {
   .photo-strip-item img { height: 220px; }
   .mutuals-row,
-  .mutuals-side {
+  .mutuals-side,
+  .mutuals-divider {
     display: none;
   }
   .mutuals-mid {
@@ -971,5 +979,11 @@ figure.fig > figcaption {
     gap: 10px 6px;
     justify-items: center;
     margin-top: 12px;
+  }
+  .mutuals-mobile-divider {
+    display: block;
+    height: 1px;
+    margin: 10px 16px 2px;
+    background: var(--hairline);
   }
 }

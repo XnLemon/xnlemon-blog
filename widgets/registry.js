@@ -427,8 +427,7 @@
   /* ------------------------------------------------------------------------
      WIDGET 4: 2026 Friends Interactive Matrix (35 GitHub Mutuals + 7 Friends)
      ------------------------------------------------------------------------ */
-  const FRIENDS_2026 = [
-    // 35 GitHub mutuals
+  const GITHUB_MUTUALS_2026 = [
     { label: "@Zwlin98", file: "Zwlin98.png", github: "Zwlin98" },
     { label: "@X1r0z", file: "X1r0z.jpg", github: "X1r0z" },
     { label: "@cdwcgt", file: "cdwcgt.jpg", github: "cdwcgt" },
@@ -463,8 +462,10 @@
     { label: "@Vanillaxi", file: "Vanillaxi.jpg", github: "Vanillaxi" },
     { label: "@222twotwotwo", file: "222twotwotwo.png", github: "222twotwotwo" },
     { label: "@NeverENG", file: "NeverENG.jpg", github: "NeverENG" },
-    { label: "@Huayueyiqi", file: "Huayueyiqi.jpg", github: "Huayueyiqi" },
-    // 7 friends (no external link, no QQ number)
+    { label: "@Huayueyiqi", file: "Huayueyiqi.jpg", github: "Huayueyiqi" }
+  ];
+
+  const QQ_FRIENDS_2026 = [
     { label: "奈落クロネコ", file: "friend-1.jpg", github: null },
     { label: "牧之原柒夏", file: "friend-2.jpg", github: null },
     { label: "hanapillow", file: "friend-3.jpg", github: null },
@@ -474,9 +475,17 @@
     { label: "花火", file: "friend-7.jpg", github: null }
   ];
 
+  function shuffleInPlace(arr) {
+    for (let i = arr.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
   function mountGithubMutuals2026(host) {
     const base = "assets/uploads/to-my-2026/avatars/";
-    let list = FRIENDS_2026.slice();
+    let ghList = GITHUB_MUTUALS_2026.slice();
+    let qqList = QQ_FRIENDS_2026.slice();
 
     const tileHtml = (item) => {
       if (item.github) {
@@ -496,13 +505,14 @@
     };
 
     function renderBoard() {
-      const row1 = list.slice(0, 9).map(tileHtml).join("");
-      const left = list.slice(9, 15).map(tileHtml).join("");
-      const right = list.slice(15, 21).map(tileHtml).join("");
-      const row5 = list.slice(21, 30).map(tileHtml).join("");
-      const row6 = list.slice(30, 36).map(tileHtml).join("");
-      const row7 = list.slice(36, 42).map(tileHtml).join("");
-      const mobileAll = list.map(tileHtml).join("");
+      const row1 = ghList.slice(0, 9).map(tileHtml).join("");
+      const left = ghList.slice(9, 15).map(tileHtml).join("");
+      const right = ghList.slice(15, 21).map(tileHtml).join("");
+      const row5 = ghList.slice(21, 30).map(tileHtml).join("");
+      const row6 = ghList.slice(30, 35).map(tileHtml).join("");
+      const rowQq = qqList.map(tileHtml).join("");
+      const mobileGh = ghList.map(tileHtml).join("");
+      const mobileQq = qqList.map(tileHtml).join("");
 
       host.querySelector("[data-m-board]").innerHTML = `
         <div class="mutuals-row">${row1}</div>
@@ -519,8 +529,11 @@
         </div>
         <div class="mutuals-row">${row5}</div>
         <div class="mutuals-row">${row6}</div>
-        <div class="mutuals-row">${row7}</div>
-        <div class="mutuals-mobile-grid">${mobileAll}</div>
+        <div class="mutuals-divider" aria-hidden="true"></div>
+        <div class="mutuals-row">${rowQq}</div>
+        <div class="mutuals-mobile-grid">${mobileGh}</div>
+        <div class="mutuals-mobile-divider" aria-hidden="true"></div>
+        <div class="mutuals-mobile-grid">${mobileQq}</div>
       `;
     }
 
@@ -561,14 +574,13 @@
       const btn = e.target.closest("[data-m-act]");
       if (!btn) return;
       if (btn.dataset.mAct === "shuffle") {
-        for (let i = list.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [list[i], list[j]] = [list[j], list[i]];
-        }
+        shuffleInPlace(ghList);
+        shuffleInPlace(qqList);
         renderBoard();
         logEl.textContent = "已重新洗牌排布 42 位朋友。";
       } else if (btn.dataset.mAct === "reset") {
-        list = FRIENDS_2026.slice();
+        ghList = GITHUB_MUTUALS_2026.slice();
+        qqList = QQ_FRIENDS_2026.slice();
         renderBoard();
         logEl.textContent = defaultLog;
       }
