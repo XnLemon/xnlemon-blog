@@ -256,6 +256,7 @@
   }
 
   const FEATURE_SIZES = {
+    "assets/uploads/to-my-2026/thanks-2026-cover.png": [1600, 900],
     "assets/uploads/powercontext-openclaw/cover.png": [1600, 900],
     "assets/uploads/2026/08/HPP3CX6bEAAk-fM--1-.jpg": [1530, 1979],
     "assets/uploads/2026/08/HOoHboXbgAAj3L5.jpg": [1582, 2048],

@@ -322,9 +322,264 @@
     }, 350);
   }
 
+  /* ------------------------------------------------------------------------
+     WIDGET 3: Horizontal Photo Strip Gallery + Frosted Lightbox
+     ------------------------------------------------------------------------ */
+  function ensureLightbox() {
+    let box = document.getElementById("x-photo-lightbox");
+    if (box) return box;
+    box = document.createElement("div");
+    box.id = "x-photo-lightbox";
+    box.className = "xlightbox";
+    box.hidden = true;
+    box.innerHTML = `
+      <button class="xlightbox-close" type="button" aria-label="关闭预览">×</button>
+      <img src="" alt="">
+      <div class="xlightbox-cap"></div>
+    `;
+    document.body.appendChild(box);
+    const close = () => { box.hidden = true; };
+    box.querySelector(".xlightbox-close").addEventListener("click", close);
+    box.addEventListener("click", (e) => { if (e.target === box) close(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !box.hidden) close();
+    });
+    return box;
+  }
+
+  function openLightbox(src, caption) {
+    const box = ensureLightbox();
+    const img = box.querySelector("img");
+    img.src = src;
+    img.alt = caption || "";
+    box.querySelector(".xlightbox-cap").textContent = caption || "";
+    box.hidden = false;
+  }
+
+  function mountPhotoStrip(host) {
+    const label = host.dataset.label || "GALLERY";
+    const items = Array.from(host.querySelectorAll("figure"));
+    if (!items.length) return;
+
+    host.classList.add("photo-strip-wrap");
+    const track = document.createElement("div");
+    track.className = "photo-strip-track";
+    items.forEach((fig) => {
+      fig.classList.add("photo-strip-item");
+      const img = fig.querySelector("img");
+      const cap = fig.querySelector("figcaption");
+      if (img) {
+        img.addEventListener("click", () => {
+          if (track.dataset.moved === "1") return;
+          openLightbox(img.currentSrc || img.src, cap ? cap.textContent : img.alt);
+        });
+      }
+      track.appendChild(fig);
+    });
+
+    const head = document.createElement("div");
+    head.className = "photo-strip-head";
+    head.innerHTML = `
+      <span class="photo-strip-title"><span class="xwidget-dot"></span>${label}</span>
+      <div class="photo-strip-controls">
+        <span class="photo-strip-counter" data-ps-count>${items.length} 张 · 左右滑动</span>
+        <button class="photo-strip-nav" type="button" data-ps-dir="-1" aria-label="向左滚动">←</button>
+        <button class="photo-strip-nav" type="button" data-ps-dir="1" aria-label="向右滚动">→</button>
+      </div>
+    `;
+
+    host.innerHTML = "";
+    host.appendChild(head);
+    host.appendChild(track);
+
+    head.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ps-dir]");
+      if (!btn) return;
+      const dir = Number(btn.dataset.psDir) || 1;
+      track.scrollBy({ left: dir * Math.max(260, track.clientWidth * 0.72), behavior: "smooth" });
+    });
+
+    let isDown = false;
+    let startX = 0;
+    let startLeft = 0;
+    track.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isDown = true;
+      track.dataset.moved = "0";
+      startX = e.pageX - track.offsetLeft;
+      startLeft = track.scrollLeft;
+      track.classList.add("is-dragging");
+    });
+    window.addEventListener("mouseup", () => {
+      if (!isDown) return;
+      isDown = false;
+      track.classList.remove("is-dragging");
+    });
+    track.addEventListener("mousemove", (e) => {
+      if (!isDown) return;
+      const x = e.pageX - track.offsetLeft;
+      const walk = x - startX;
+      if (Math.abs(walk) > 6) track.dataset.moved = "1";
+      track.scrollLeft = startLeft - walk;
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     WIDGET 4: 2026 Friends Interactive Matrix (35 GitHub Mutuals + 7 Friends)
+     ------------------------------------------------------------------------ */
+  const FRIENDS_2026 = [
+    // 35 GitHub mutuals
+    { label: "@Zwlin98", file: "Zwlin98.png", github: "Zwlin98" },
+    { label: "@X1r0z", file: "X1r0z.jpg", github: "X1r0z" },
+    { label: "@cdwcgt", file: "cdwcgt.jpg", github: "cdwcgt" },
+    { label: "@CAICAIIs", file: "CAICAIIs.jpg", github: "CAICAIIs" },
+    { label: "@Tskchu", file: "Tskchu.jpg", github: "Tskchu" },
+    { label: "@Mrtroll486", file: "Mrtroll486.png", github: "Mrtroll486" },
+    { label: "@sorastyx", file: "sorastyx.png", github: "sorastyx" },
+    { label: "@bluedinosaur233", file: "bluedinosaur233.png", github: "bluedinosaur233" },
+    { label: "@Cutelemon6", file: "Cutelemon6.jpg", github: "Cutelemon6" },
+    { label: "@CyberLuckyCat", file: "CyberLuckyCat.jpg", github: "CyberLuckyCat" },
+    { label: "@lfegg", file: "lfegg.jpg", github: "lfegg" },
+    { label: "@lvdousha26", file: "lvdousha26.jpg", github: "lvdousha26" },
+    { label: "@aaa7654321", file: "aaa7654321.jpg", github: "aaa7654321" },
+    { label: "@CarolDestiny", file: "CarolDestiny.jpg", github: "CarolDestiny" },
+    { label: "@violet-miku", file: "violet-miku.png", github: "violet-miku" },
+    { label: "@bfsdfsalexg", file: "bfsdfsalexg.png", github: "bfsdfsalexg" },
+    { label: "@Kisechan", file: "Kisechan.png", github: "Kisechan" },
+    { label: "@shannonkwan86", file: "shannonkwan86.jpg", github: "shannonkwan86" },
+    { label: "@Saramanda9988", file: "Saramanda9988.jpg", github: "Saramanda9988" },
+    { label: "@SXP-Simon", file: "SXP-Simon.jpg", github: "SXP-Simon" },
+    { label: "@HasonoCell", file: "HasonoCell.jpg", github: "HasonoCell" },
+    { label: "@Rinai-R", file: "Rinai-R.png", github: "Rinai-R" },
+    { label: "@Eleven-Mouse", file: "Eleven-Mouse.jpg", github: "Eleven-Mouse" },
+    { label: "@Xiaoc7r", file: "Xiaoc7r.jpg", github: "Xiaoc7r" },
+    { label: "@XiaoFeiASK", file: "XiaoFeiASK.jpg", github: "XiaoFeiASK" },
+    { label: "@ALing-LingXi", file: "ALing-LingXi.jpg", github: "ALing-LingXi" },
+    { label: "@MaoMengww", file: "MaoMengww.jpg", github: "MaoMengww" },
+    { label: "@AriaLEntropy", file: "AriaLEntropy.jpg", github: "AriaLEntropy" },
+    { label: "@dodjdnh", file: "dodjdnh.png", github: "dodjdnh" },
+    { label: "@Modo-me", file: "Modo-me.jpg", github: "Modo-me" },
+    { label: "@davingm", file: "davingm.png", github: "davingm" },
+    { label: "@Vanillaxi", file: "Vanillaxi.jpg", github: "Vanillaxi" },
+    { label: "@222twotwotwo", file: "222twotwotwo.png", github: "222twotwotwo" },
+    { label: "@NeverENG", file: "NeverENG.jpg", github: "NeverENG" },
+    { label: "@Huayueyiqi", file: "Huayueyiqi.jpg", github: "Huayueyiqi" },
+    // 7 friends (no external link, no QQ number)
+    { label: "奈落クロネコ", file: "friend-1.jpg", github: null },
+    { label: "牧之原柒夏", file: "friend-2.jpg", github: null },
+    { label: "hanapillow", file: "friend-3.jpg", github: null },
+    { label: "M4rg4tr01d", file: "friend-4.jpg", github: null },
+    { label: "Ninesey", file: "friend-5.jpg", github: null },
+    { label: "Kara", file: "friend-6.jpg", github: null },
+    { label: "花火", file: "friend-7.jpg", github: null }
+  ];
+
+  function mountGithubMutuals2026(host) {
+    const base = "assets/uploads/to-my-2026/avatars/";
+    let list = FRIENDS_2026.slice();
+
+    const tileHtml = (item) => {
+      if (item.github) {
+        return `
+          <a class="mutual-tile" href="https://github.com/${item.github}" target="_blank" rel="noopener noreferrer" data-mutual="${item.label}" data-gh="${item.github}" title="访问 ${item.label} 的 GitHub 主页">
+            <span class="mutual-av"><img src="${base}${item.file}" alt="${item.label}" loading="lazy" decoding="async"></span>
+            <span class="mutual-uid">${item.label}</span>
+          </a>
+        `;
+      }
+      return `
+        <div class="mutual-tile is-friend" data-mutual="${item.label}" title="${item.label}">
+          <span class="mutual-av"><img src="${base}${item.file}" alt="${item.label}" loading="lazy" decoding="async"></span>
+          <span class="mutual-uid">${item.label}</span>
+        </div>
+      `;
+    };
+
+    function renderBoard() {
+      const row1 = list.slice(0, 9).map(tileHtml).join("");
+      const left = list.slice(9, 15).map(tileHtml).join("");
+      const right = list.slice(15, 21).map(tileHtml).join("");
+      const row5 = list.slice(21, 30).map(tileHtml).join("");
+      const row6 = list.slice(30, 36).map(tileHtml).join("");
+      const row7 = list.slice(36, 42).map(tileHtml).join("");
+      const mobileAll = list.map(tileHtml).join("");
+
+      host.querySelector("[data-m-board]").innerHTML = `
+        <div class="mutuals-row">${row1}</div>
+        <div class="mutuals-mid">
+          <div class="mutuals-side">${left}</div>
+          <div class="mutuals-center">
+            <div class="mutuals-kicker">2026 · GRATITUDE</div>
+            <div class="mutuals-me-ring"><img src="${base}XnLemon.jpg" alt="@XnLemon"></div>
+            <a class="mutuals-me-id" href="https://github.com/XnLemon" target="_blank" rel="noopener noreferrer">@XnLemon</a>
+            <div class="mutuals-title">Thank you.</div>
+            <div class="mutuals-sub">感谢这一年相遇与同行的 42 位朋友</div>
+          </div>
+          <div class="mutuals-side">${right}</div>
+        </div>
+        <div class="mutuals-row">${row5}</div>
+        <div class="mutuals-row">${row6}</div>
+        <div class="mutuals-row">${row7}</div>
+        <div class="mutuals-mobile-grid">${mobileAll}</div>
+      `;
+    }
+
+    host.className = "xwidget";
+    host.innerHTML = `
+      <div class="xwidget-head">
+        <span class="xwidget-title"><span class="xwidget-dot"></span>2026 · 42 FRIENDS</span>
+        <div class="xwidget-controls">
+          <button class="xwidget-btn" type="button" data-m-act="shuffle">↻ 洗牌</button>
+          <button class="xwidget-btn" type="button" data-m-act="reset">复原</button>
+        </div>
+      </div>
+      <div class="mutuals-board" data-m-board></div>
+      <div class="xwidget-caption" data-m-log>悬停查看完整名字，点击 GitHub 好友头像即可前往主页。</div>
+    `;
+
+    renderBoard();
+
+    const logEl = host.querySelector("[data-m-log]");
+    const defaultLog = "悬停查看完整名字，点击 GitHub 好友头像即可前往主页。";
+
+    host.addEventListener("mouseover", (e) => {
+      const tile = e.target.closest("[data-mutual]");
+      if (tile) {
+        if (tile.dataset.gh) {
+          logEl.textContent = `${tile.dataset.mutual} · github.com/${tile.dataset.gh} ↗`;
+        } else {
+          logEl.textContent = `${tile.dataset.mutual} · 2026 的好朋友`;
+        }
+      }
+    });
+
+    host.addEventListener("mouseleave", () => {
+      logEl.textContent = defaultLog;
+    });
+
+    host.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-m-act]");
+      if (!btn) return;
+      if (btn.dataset.mAct === "shuffle") {
+        for (let i = list.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        renderBoard();
+        logEl.textContent = "已重新洗牌排布 42 位朋友。";
+      } else if (btn.dataset.mAct === "reset") {
+        list = FRIENDS_2026.slice();
+        renderBoard();
+        logEl.textContent = defaultLog;
+      }
+    });
+  }
+
   const REGISTRY = {
     "cordis-lifo": mountCordisLifo,
-    "nekiro-rpc": mountNekiroRpc
+    "nekiro-rpc": mountNekiroRpc,
+    "photo-strip": mountPhotoStrip,
+    "github-mutuals-2026": mountGithubMutuals2026
   };
 
   function mountAll(root) {
@@ -335,6 +590,14 @@
         el.dataset.mounted = "1";
         REGISTRY[name](el);
       }
+    });
+    root.querySelectorAll(".photo-single img").forEach((img) => {
+      if (img.dataset.lbBound) return;
+      img.dataset.lbBound = "1";
+      img.addEventListener("click", () => {
+        const cap = img.closest("figure")?.querySelector("figcaption")?.textContent || img.alt;
+        openLightbox(img.currentSrc || img.src, cap);
+      });
     });
   }
 

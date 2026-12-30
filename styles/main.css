@@ -2490,3 +2490,25 @@ body.modal-open { overflow: hidden; }
   html { scroll-behavior: auto; }
   .essay-row, .essay-thumb img, .flat-action-btn { transition: none; }
 }
+
+/* Mobile & in-app WebView (e.g. QQ) scroll performance: placed last so it
+   wins the cascade over .music-pill / .music-panel blur declarations. */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  html { scroll-behavior: auto; }
+  .site-nav,
+  .cmd-backdrop,
+  .cmd-dialog,
+  .music-pill,
+  .music-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .music-pill,
+  .music-panel {
+    background: rgba(225, 229, 235, 0.96);
+  }
+  #frost-backdrop::after,
+  .frost-orb {
+    display: none;
+  }
+}
